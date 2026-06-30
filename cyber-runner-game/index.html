@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neon Cyber-Runner | Retro Arcade Game</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+      
+      :root {
+        --bg-color: #060312;
+        --player-color: #ff007f;
+        --trail-color: #ff7700;
+        --shield-color: #00ffff;
+        --block-color: #bd00ff;
+        --beam-color: #ffea00;
+        --projectile-color: #ff0d55;
+        --stats-color: #ff007f;
+      }
+      
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #020105;
+        background-image: radial-gradient(circle at center, var(--bg-color) 0%, #020105 100%);
+        margin: 0;
+        min-height: 100vh;
+        color: #f1f5f9;
+        overflow-x: hidden;
+      }
+      
+      .font-mono {
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      .neon-text {
+        text-shadow: 0 0 8px var(--player-color);
+      }
+      
+      .glass-card {
+        background: rgba(10, 6, 25, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(14px);
+        border-radius: 1rem;
+        padding: 1.25rem;
+        box-shadow: 0 10px 30px -10px rgba(0,0,0,0.7);
+        transition: all 0.3s;
+      }
+      
+      .tab-btn {
+        padding: 0.75rem 0.25rem;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        text-transform: uppercase;
+        color: #94a3b8;
+        transition: all 0.2s;
+        border-bottom: 2px solid transparent;
+        text-align: center;
+      }
+      .tab-btn:hover {
+        color: #f1f5f9;
+        background-color: rgba(255,255,255,0.02);
+      }
+      .tab-btn.active {
+        color: var(--stats-color);
+        border-bottom-color: var(--stats-color);
+        font-weight: bold;
+        background-color: rgba(255,255,255,0.03);
+      }
+
+      .slide-accent input[type="range"] {
+        accent-color: var(--stats-color);
+      }
+
+      /* Scrollbars */
+      ::-webkit-scrollbar {
+        width: 4px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255,255,255,0.15);
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body class="flex flex-col min-h-screen pb-12 relative selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- Ambient wireframe background grid overlay -->
+    <div class="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.012)_1.5px,transparent_1.5px),linear-gradient(90deg,rgba(255,255,255,0.012)_1.5px,transparent_1.5px)] bg-[size:30px_30px] pointer-events-none z-0"></div>
+
+    <!-- Retro-Arcade Header Banner -->
+    <header class="border-b border-white/10 bg-slate-950/75 backdrop-blur-md sticky top-0 z-50 px-6 py-4">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-fuchsia-500 p-[1.5px] shadow-lg flex items-center justify-center">
+            <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
+              <!-- SVG Controller Icon -->
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-[var(--player-color)] rotate-12 transition-transform duration-300 hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="20" height="12" x="2" y="6" rx="3"/>
+                <path d="M12 12h.01M16 10h2M16 14h2M6 12h4M8 10v4"/>
+              </svg>
+            </div>
+          </div>
+          <div>
+            <h1 class="font-mono text-base font-bold uppercase tracking-wider text-slate-100 flex items-center gap-1.5 leading-none neon-text select-none">
+              NEON CYBER-RUNNER
+            </h1>
+            <span class="text-[9px] font-mono text-slate-500 uppercase tracking-widest leading-none mt-1 block select-none">
+              Professional Arcade Simulator Unit
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3.5">
+          <div class="flex items-center gap-2 px-3 py-1.5 bg-slate-900/60 border border-white/10 rounded-lg font-mono text-xs text-amber-400 font-bold">
+            <!-- SVG Trophy Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H4v2h16v-2h-5c-.55 0-1-.45-1-1v-2.34"/><path d="M12 2a4 4 0 0 1 4 4v5a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4Z"/></svg>
+            <span class="select-none">PB:</span> <span id="header-pb">0</span> <span class="text-[9px] text-slate-500">PTS</span>
+          </div>
+          <div class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-slate-900/60 border border-white/10 rounded-lg font-mono text-xs text-slate-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3"/></svg>
+            <span class="select-none">CANVAS RES: AUTO</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Workspace -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-10 w-full flex-1">
+      
+      <!-- COLUMN 1: Score Database & Blueprint specs -->
+      <div class="lg:col-span-3 space-y-6 flex flex-col justify-between order-3 lg:order-1">
+        
+        <!-- Scrolling Runs Panel -->
+        <div class="glass-card flex flex-col h-[280px]">
+          <div class="flex items-center gap-2 mb-4 border-b border-white/10 pb-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-cyan-400 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 13 14 20 7"/><polyline points="14 7 20 7 20 13"/></svg>
+            <h2 class="font-mono text-xs font-bold text-slate-300 uppercase tracking-widest neon-text">RUNS DATABASE</h2>
+          </div>
+          <div id="runs-history-container" class="space-y-2 overflow-y-auto pr-1 flex-1">
+            <div class="text-center py-12">
+              <p class="text-xs font-mono text-slate-500 italic">No runs recorded.</p>
+              <p class="text-[9px] font-mono text-slate-600 mt-1 uppercase">Fly onto the board to log data!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spec Guide sheet -->
+        <div class="glass-card pb-5">
+          <div class="flex items-center gap-2 mb-3 border-b border-white/10 pb-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-fuchsia-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10M6 10h10"/></svg>
+            <h2 class="font-mono text-xs font-bold text-slate-300 uppercase tracking-widest">TACTICAL CORES</h2>
+          </div>
+          <div class="space-y-3.5 text-xs font-mono text-slate-400 leading-relaxed">
+            <div>
+              <span class="font-bold text-slate-200 block mb-1">CYBERNETIC DECK:</span>
+              <ul class="space-y-1.5 pl-1.5 text-[11px]">
+                <li class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded bg-cyan-500 text-slate-950 font-extrabold flex items-center justify-center text-[8px] shrink-0">S</span>
+                  <span>Shield - Immune protection (3s)</span>
+                </li>
+                <li class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center text-[8px] shrink-0">T</span>
+                  <span>Time warp - Slow obstacles (6s)</span>
+                </li>
+                <li class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded bg-fuchsia-500 text-slate-950 font-extrabold flex items-center justify-center text-[8px] shrink-0">B</span>
+                  <span>EMP - Screen-clear blast</span>
+                </li>
+                <li class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded bg-emerald-500 text-slate-950 font-extrabold flex items-center justify-center text-[8px] shrink-0">M</span>
+                  <span>2X Multiplier - Score double (8s)</span>
+                </li>
+              </ul>
+            </div>
+            <p class="text-[9px] text-slate-500 border-t border-white/5 pt-2 uppercase">
+              Jump & slide to dodge warn lasers. Music speeds up with difficulty levels!
+            </p>
+          </div>
+        </div>
+
+        <div class="text-center lg:text-left opacity-40 hover:opacity-100 transition-opacity">
+          <span class="text-[9px] font-mono text-slate-500 uppercase tracking-widest block">
+            Neon Horizon Suite v2.0
+          </span>
+          <span class="text-[8px] font-mono text-slate-600 block mt-0.5">
+            Fully offline Canvas & procedural synthesizers.
+          </span>
+        </div>
+      </div>
+
+      <!-- COLUMN 2: Main Dynamic Arcade Gaming Canvas Frame -->
+      <div class="lg:col-span-6 space-y-6 order-1 lg:order-2">
+        <div class="flex justify-between items-center bg-slate-900/40 p-2 border border-white/5 rounded-xl">
+          <div class="flex items-center gap-2 px-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span class="font-mono text-xs font-bold text-slate-300 uppercase tracking-wider select-none">ARCADE LIVE CHANNEL</span>
+          </div>
+          <!-- Global sound control button -->
+          <button id="sfx-toggle-btn" class="px-2.5 py-1 rounded bg-white/5 border border-white/10 hover:bg-white/10 transition-colors font-mono text-[10px] text-slate-400 hover:text-white uppercase flex items-center gap-1">
+            🔊 Sound ON
+          </button>
+        </div>
+
+        <!-- Canvas Aspect Container -->
+        <div class="relative bg-black border border-white/10 rounded-2xl overflow-hidden aspect-[16/10] shadow-[0_15px_40px_rgba(0,0,0,0.8)]" id="canvas-wrapper">
+          <canvas id="arcade-canvas" class="w-full h-full block cursor-crosshair touch-none"></canvas>
+
+          <!-- Standard START Overlays -->
+          <div id="board-start-screen" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-center p-6 backdrop-blur-sm z-20">
+            <span class="font-mono text-[10px] text-cyan-400 font-bold uppercase tracking-[0.25em] mb-1">VIRTUAL SIMULATOR ENGINE</span>
+            <h1 class="text-3xl md:text-5xl font-extrabold font-mono tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-emerald-400 mb-6 select-none">
+              NEON CYBER-RUNNER
+            </h1>
+            <div class="max-w-xs w-full space-y-4">
+              <input type="text" id="player-initials-input" placeholder="ENTER INITIALS..." maxlength="10" 
+                class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-center text-xs font-mono tracking-widest text-cyan-300 placeholder-slate-600 focus:outline-none focus:border-cyan-400 transition-colors uppercase" />
+              <button id="play-initiate-btn" class="w-full bg-gradient-to-r from-cyan-500 to-fuchsia-500 hover:from-cyan-400 hover:to-fuchsia-400 font-mono text-xs font-extrabold uppercase py-3.5 px-6 rounded-xl tracking-widest text-slate-950 shadow-lg shadow-cyan-500/20 active:translate-y-0.5 transition-all">
+                INITIATE INTERACTION
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Play HUD overlays -->
+          <div id="live-hud-layer" class="absolute top-4 left-4 right-4 pointer-events-none flex justify-between items-start hidden z-10 select-none">
+            <div class="flex gap-2">
+              <div class="bg-slate-950/80 border border-white/10 px-3 py-1.5 rounded-xl backdrop-blur-md flex flex-col shadow-md">
+                <span class="text-[8px] text-slate-400 uppercase tracking-widest font-mono">Score</span>
+                <span id="live-score-hud" class="text-xs md:text-sm font-mono font-bold text-cyan-400 tabular-nums">0000</span>
+              </div>
+              <div class="bg-slate-950/80 border border-white/10 px-3 py-1.5 rounded-xl backdrop-blur-md flex flex-col shadow-md">
+                <span class="text-[8px] text-slate-400 uppercase tracking-widest font-mono">Level</span>
+                <span id="live-level-hud" class="text-xs md:text-sm font-mono font-bold text-fuchsia-400">1</span>
+              </div>
+            </div>
+            
+            <!-- Powerups deck -->
+            <div class="flex gap-1.5" id="hud-powerups-deck"></div>
+          </div>
+
+          <!-- Gameplay Game Over Screen overlay -->
+          <div id="board-gameover-screen" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/95 text-center p-6 backdrop-blur-md z-20 hidden">
+            <h2 class="text-2xl md:text-4xl font-extrabold font-mono tracking-tight text-red-500 uppercase mb-1">
+              SESSION TERMINATED
+            </h2>
+            <p class="font-mono text-[9px] text-slate-500 uppercase tracking-widest mb-6">PHYSICAL IMPACT COLLISION DETECTED</p>
+            
+            <div class="bg-slate-900/60 border border-white/10 rounded-2xl p-4 max-w-sm w-full mb-6 space-y-2.5 font-mono text-xs text-left">
+              <div class="flex justify-between border-b border-white/5 pb-1.5">
+                <span class="text-slate-400">RUNNER INITIALS:</span>
+                <span id="gov-player-initials" class="font-bold text-slate-200">RUNNER</span>
+              </div>
+              <div class="flex justify-between border-b border-white/5 pb-1.5">
+                <span class="text-slate-400">RUN SCORE:</span>
+                <span id="gov-final-score" class="font-extrabold text-[var(--player-color)]">0</span>
+              </div>
+              <div class="flex justify-between pb-0.5">
+                <span class="text-slate-400">PERSONAL RECORD:</span>
+                <span id="gov-record-score" class="font-bold text-emerald-400">0</span>
+              </div>
+            </div>
+
+            <button id="play-reload-btn" class="bg-white hover:bg-slate-200 text-slate-950 font-mono text-xs font-bold uppercase py-3 px-8 rounded-xl tracking-widest transition-all shadow-lg active:scale-95">
+              RELOAD SIMULATOR
+            </button>
+          </div>
+        </div>
+
+        <!-- Touch / Click inputs overlay for mobile users -->
+        <div class="grid grid-cols-2 gap-3 mt-4">
+          <button id="touch-jump-btn" class="bg-white/5 hover:bg-white/10 active:bg-cyan-500/20 border border-white/10 py-3.5 rounded-2xl font-mono text-xs font-bold tracking-widest flex flex-col items-center justify-center transition-colors">
+            <span class="text-cyan-400 text-sm">▲ JUMP</span>
+            <span class="text-[8px] text-slate-500 uppercase mt-0.5 font-normal">W / Up / Space</span>
+          </button>
+          <button id="touch-slide-btn" class="bg-white/5 hover:bg-white/10 active:bg-fuchsia-500/20 border border-white/10 py-3.5 rounded-2xl font-mono text-xs font-bold tracking-widest flex flex-col items-center justify-center transition-colors">
+            <span class="text-fuchsia-400 text-sm">▼ SLIDE</span>
+            <span class="text-[8px] text-slate-500 uppercase mt-0.5 font-normal">S / Down / Shift</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- COLUMN 3: Cyber Configurator Navigation Panels deck -->
+      <div class="lg:col-span-3 order-2 lg:order-3">
+        <div class="glass-card flex flex-col h-full min-h-[460px] pb-5">
+          
+          <!-- Category tabs header -->
+          <div class="grid grid-cols-4 border-b border-white/10 bg-white/5 text-[9px] rounded-t-xl overflow-hidden -mx-5 -mt-5 mb-5 font-mono select-none">
+            <button id="tab-engine" class="tab-btn active">Engine</button>
+            <button id="tab-progression" class="tab-btn">Graph</button>
+            <button id="tab-themes" class="tab-btn">Themes</button>
+            <button id="tab-blueprint" class="tab-btn">Specs</button>
+          </div>
+
+          <!-- CONTENT TAB 1: Engine sliders -->
+          <div id="deck-engine" class="space-y-4 tab-content flex-1">
+            <div class="space-y-3.5 slide-accent">
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between font-mono text-[11px] text-slate-400">
+                  <span>Player Velocity:</span>
+                  <span id="slider-speed-val" class="text-[var(--player-color)] font-bold">6.5</span>
+                </div>
+                <input type="range" id="slider-speed" min="4" max="10" step="0.5" value="6.5" class="w-full" />
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between font-mono text-[11px] text-slate-400">
+                  <span>Obstacle Velocity:</span>
+                  <span id="slider-base-val" class="text-[var(--player-color)] font-bold">2.2</span>
+                </div>
+                <input type="range" id="slider-base" min="1.2" max="3.8" step="0.1" value="2.2" class="w-full" />
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between font-mono text-[11px] text-slate-400">
+                  <span>Spawn Velocity Factor:</span>
+                  <span id="slider-factor-val" class="text-[var(--player-color)] font-bold">0.15</span>
+                </div>
+                <input type="range" id="slider-factor" min="0.05" max="0.3" step="0.01" value="0.15" class="w-full" />
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between font-mono text-[11px] text-slate-400">
+                  <span>Audio Volume Balance:</span>
+                  <span id="slider-vol-val" class="text-[var(--player-color)] font-bold">25%</span>
+                </div>
+                <input type="range" id="slider-vol" min="0" max="1" step="0.05" value="0.25" class="w-full" />
+              </div>
+
+              <!-- Toggles -->
+              <div class="pt-2 border-t border-white/5 space-y-2.5">
+                <label class="flex items-center gap-2 justify-between cursor-pointer text-[11px] font-mono text-slate-400">
+                  <span>Procedural Synth Music</span>
+                  <input type="checkbox" id="check-synth" checked class="w-3.5 h-3.5 accent-[var(--player-color)]" />
+                </label>
+              </div>
+            </div>
+            
+            <!-- Quick instructions box index page -->
+            <p class="text-[9px] font-mono text-slate-500 uppercase leading-normal border-t border-white/5 pt-3.5 mt-2.5">
+              Drag ranges to recalibrate in real-time. Physics vectors recompute on the fly.
+            </p>
+          </div>
+
+          <!-- CONTENT TAB 2: Dynamic SVG chart -->
+          <div id="deck-progression" class="space-y-4 tab-content flex-1 hidden">
+            <div class="flex items-center gap-2 bg-amber-950/20 border border-amber-500/25 p-2.5 rounded-xl">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 12-4-4-4 4-4-4"/></svg>
+              <div>
+                <h4 class="text-[10px] font-mono font-bold text-slate-200 uppercase">Escalation Matrice</h4>
+                <p class="text-[9px] font-mono text-slate-400 leading-normal">
+                  Interval spawn contractions step up every 500 points gained.
+                </p>
+              </div>
+            </div>
+
+            <!-- Dynamic SVG graph plots -->
+            <div class="bg-white/5 border border-white/10 rounded-xl p-2 relative">
+              <svg id="difficulty-svg-chart" width="100%" height="150" viewBox="0 0 340 150" class="w-full h-[150px]"></svg>
+            </div>
+
+            <!-- Legends references -->
+            <div class="flex justify-between items-center bg-slate-950/50 rounded-lg p-2 border border-white/5 font-mono text-[9px] text-slate-400">
+              <span class="flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-[var(--player-color)]"></span> Velocity (fps)
+              </span>
+              <span class="flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-[var(--shield-color)]"></span> Spawning rate
+              </span>
+            </div>
+          </div>
+
+          <!-- CONTENT TAB 3: Theme selection palettes -->
+          <div id="deck-themes" class="space-y-3 tab-content flex-1 hidden">
+            <span class="text-[9px] font-mono text-slate-500 uppercase block tracking-wider mb-2">NEON AESTHETIC HARMONIES</span>
+            <div class="grid grid-cols-1 gap-2.5" id="themes-grid-holder">
+              <!-- Dynamically rendered theme buttons -->
+            </div>
+          </div>
+
+          <!-- CONTENT TAB 4: Dev stats blueprint -->
+          <div id="deck-blueprint" class="space-y-3.5 tab-content flex-1 hidden font-mono text-[10px] text-slate-400 leading-relaxed">
+            <span class="font-bold text-slate-200 block border-b border-white/5 pb-1 uppercase tracking-widest text-center">SYSTEM DECK BOOTED</span>
+            <p><strong>Web Audio Orchestra:</strong> Live arpeggiated step clock loops on <code>F# Minor</code> scale. Base arpeggios: <code>[92.5Hz, 110.0Hz, 138.5Hz, 123.4Hz]</code>.</p>
+            <p><strong>Rendering Vector Core:</strong> HTML5 Double Buffer pixel alignments. Velocity parameters update sub-frame delta timers dynamically, preserving performance ratios.</p>
+            <p><strong>Collision Mesh:</strong> Transcribes <code>AABB overlapping coordinates</code> with a custom 2.5px padding threshold for fair gameplay spikes.</p>
+            <p class="text-[9px] text-slate-500 border-t border-white/5 pt-2 uppercase">Core System Architecture: 100% Client-Side Pure Web Standard API Code.</p>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Unified Script Module containing full retro engine specifications -->
+    <script>
+      // -----------------------------------------------------------------------
+      // COLOR PALETTES DEFINITIONS
+      // -----------------------------------------------------------------------
+      const COLOR_PALETTES = [
+        {
+          id: 'synthwave',
+          name: 'Synthwave Magenta',
+          bg: '#080415',
+          player: '#ff007f',
+          trail: '#ff7700',
+          shield: '#00ffff',
+          block: '#bd00ff',
+          beam: '#ffea00',
+          projectile: '#ff0d55',
+          stats: '#ff007f'
+        },
+        {
+          id: 'matrix',
+          name: 'Matrix Grid',
+          bg: '#010802',
+          player: '#39ff14',
+          trail: '#008f11',
+          shield: '#00ffff',
+          block: '#003b00',
+          beam: '#adff2f',
+          projectile: '#00ff41',
+          stats: '#39ff14'
+        },
+        {
+          id: 'cyberpunk-red',
+          name: 'Megacity Red Alert',
+          bg: '#0a0102',
+          player: '#ff183c',
+          trail: '#ffa700',
+          shield: '#00e1ff',
+          block: '#52000c',
+          beam: '#ff003c',
+          projectile: '#ffcc00',
+          stats: '#ff183c'
+        },
+        {
+          id: 'glacier',
+          name: 'Glacier Mint',
+          bg: '#010b14',
+          player: '#00f6ff',
+          trail: '#0072ff',
+          shield: '#ffe100',
+          block: '#102a45',
+          beam: '#00ffaa',
+          projectile: '#49ffdc',
+          stats: '#00f6ff'
+        }
+      ];
+
+      // -----------------------------------------------------------------------
+      // CORE STATE VARIABLES
+      // -----------------------------------------------------------------------
+      const loopRef = {
+        score: 0,
+        level: 1,
+        lastTime: 0,
+        shakeTime: 0,
+        shakeIntensity: 0,
+        keys: {},
+        obstacles: [],
+        particles: [],
+        powerups: [],
+        player: null,
+        spawnTimer: 0,
+        powerupTimer: 0,
+        shieldActive: false,
+        shieldTimeLeft: 0,
+        slowMoActive: false,
+        slowMoTimeLeft: 0,
+        multiplierActive: false,
+        multiplierTimeLeft: 0,
+        gameState: 'START',
+        settings: {
+          playerSpeed: 6.5,
+          baseObstacleSpeed: 2.2,
+          speedFactor: 0.15,
+          spawnInterval: 1200,
+          shieldDuration: 3000,
+          volume: 0.25,
+          enableSynthMusic: true,
+          particleCount: 15
+        },
+        activePalette: COLOR_PALETTES[0],
+        timeSinceLastBeam: 3000
+      };
+
+      let highScore = 0;
+      let highScoreHistory = [];
+
+      // Load initial scores
+      try {
+        const storedPB = localStorage.getItem('stand_cyber_pb');
+        if (storedPB) highScore = parseInt(storedPB);
+        const storedHistory = localStorage.getItem('stand_cyber_history');
+        if (storedHistory) highScoreHistory = JSON.parse(storedHistory);
+        const storedInitials = localStorage.getItem('stand_cyber_initials');
+        if (storedInitials) {
+          document.getElementById('player-initials-input').value = storedInitials;
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+
+      // Update PB Score references
+      document.getElementById('header-pb').innerText = highScore;
+
+      // HTML Layout References
+      const canvas = document.getElementById('arcade-canvas');
+      const ctx = canvas.getContext('2d');
+      const canvasWrapper = document.getElementById('canvas-wrapper');
+
+      function resizeCanvas() {
+        if (!canvasWrapper) return;
+        canvas.width = Math.max(canvasWrapper.clientWidth, 400);
+        canvas.height = Math.max(canvasWrapper.clientHeight, 300);
+        if (loopRef.player) {
+          loopRef.player.y = canvas.height - 60;
+        }
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      // -----------------------------------------------------------------------
+      // RETRO SYNTH AUDIO PROCESSOR ENGINE
+      // -----------------------------------------------------------------------
+      class AudioSynthEngine {
+        constructor() {
+          this.ctx = null;
+          this.volumeNode = null;
+          this.customVolume = 0.25;
+          this.arpeggiatorId = null;
+          this.bpm = 110;
+          this.step = 0;
+          this.enabled = true;
+          this.bassScale = [92.50, 110.00, 138.59, 123.47, 92.50, 110.00, 164.81, 138.59];
+        }
+
+        init() {
+          if (this.ctx) return;
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+            this.volumeNode = this.ctx.createGain();
+            this.volumeNode.gain.setValueAtTime(this.customVolume, this.ctx.currentTime);
+            this.volumeNode.connect(this.ctx.destination);
+          } catch (e) {
+            console.warn(e);
+          }
+        }
+
+        setVolume(vol) {
+          this.customVolume = vol;
+          if (this.volumeNode && this.ctx) {
+            this.volumeNode.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.05);
+          }
+        }
+
+        resume() {
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        createOscillator(type, freq, duration, gainStart) {
+          this.init();
+          if (!this.ctx || !this.volumeNode || !this.enabled) return null;
+
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+
+          gain.gain.setValueAtTime(gainStart, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+          osc.connect(gain);
+          gain.connect(this.volumeNode);
+          return { osc, gain };
+        }
+
+        playLaser() {
+          const synth = this.createOscillator('triangle', 660, 0.25, 0.25);
+          if (!synth) return;
+          synth.osc.frequency.exponentialRampToValueAtTime(80, this.ctx.currentTime + 0.2);
+          synth.osc.start();
+          synth.osc.stop(this.ctx.currentTime + 0.25);
+        }
+
+        playShield() {
+          const synth = this.createOscillator('sine', 180, 0.4, 0.3);
+          if (!synth) return;
+          synth.osc.frequency.exponentialRampToValueAtTime(1200, this.ctx.currentTime + 0.35);
+          synth.osc.start();
+          synth.osc.stop(this.ctx.currentTime + 0.4);
+        }
+
+        playCrash() {
+          this.init();
+          this.resume();
+          if (!this.ctx || !this.volumeNode || !this.enabled) return;
+
+          const bufferSize = this.ctx.sampleRate * 0.4;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+
+          const noiseNode = this.ctx.createBufferSource();
+          noiseNode.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1000, this.ctx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(10, this.ctx.currentTime + 0.35);
+
+          const gainNode = this.ctx.createGain();
+          gainNode.gain.setValueAtTime(0.5, this.ctx.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.4);
+
+          noiseNode.connect(filter);
+          filter.connect(gainNode);
+          gainNode.connect(this.volumeNode);
+
+          const sub = this.createOscillator('triangle', 130, 0.35, 0.4);
+          if (sub) {
+            sub.osc.frequency.linearRampToValueAtTime(40, this.ctx.currentTime + 0.3);
+            sub.osc.start();
+            sub.osc.stop(this.ctx.currentTime + 0.35);
+          }
+
+          noiseNode.start();
+          noiseNode.stop(this.ctx.currentTime + 0.4);
+        }
+
+        playLevelUp() {
+          this.init();
+          this.resume();
+          if (!this.ctx || !this.volumeNode || !this.enabled) return;
+          const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99]; // Arpeggio upwards (C4, E4, G4, C5, E5, G5)
+          notes.forEach((freq, idx) => {
+            setTimeout(() => {
+              const synth = this.createOscillator('sine', freq, 0.18, 0.18);
+              if (synth) {
+                synth.osc.start();
+                synth.osc.stop(this.ctx.currentTime + 0.18);
+              }
+            }, idx * 75);
+          });
+        }
+
+        playShieldBreak() {
+          const synth = this.createOscillator('sawtooth', 880, 0.3, 0.2);
+          if (!synth) return;
+          synth.osc.frequency.linearRampToValueAtTime(220, this.ctx.currentTime + 0.28);
+          synth.osc.start();
+          synth.osc.stop(this.ctx.currentTime + 0.3);
+        }
+
+        playSlowMo() {
+          const synth = this.createOscillator('sine', 440, 0.5, 0.25);
+          if (!synth) return;
+          synth.osc.frequency.exponentialRampToValueAtTime(110, this.ctx.currentTime + 0.45);
+          synth.osc.start();
+          synth.osc.stop(this.ctx.currentTime + 0.5);
+        }
+
+        playMultiplier() {
+          if (!this.ctx || !this.volumeNode || !this.enabled) return;
+          const notes = [329.63, 392.00, 523.25, 659.25, 783.99];
+          notes.forEach((freq, idx) => {
+            setTimeout(() => {
+              const subNote = this.createOscillator('triangle', freq, 0.2, 0.15);
+              if (subNote) {
+                subNote.osc.start();
+                subNote.osc.stop(this.ctx.currentTime + 0.2);
+              }
+            }, idx * 60);
+          });
+        }
+
+        playBlast() {
+          if (!this.ctx || !this.volumeNode || !this.enabled) return;
+
+          const bufferSize = this.ctx.sampleRate * 0.35;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+
+          const noiseNode = this.ctx.createBufferSource();
+          noiseNode.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'peaking';
+          filter.frequency.setValueAtTime(4000, this.ctx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(120, this.ctx.currentTime + 0.3);
+
+          const gainNode = this.ctx.createGain();
+          gainNode.gain.setValueAtTime(0.4, this.ctx.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.35);
+
+          noiseNode.connect(filter);
+          filter.connect(gainNode);
+          gainNode.connect(this.volumeNode);
+
+          const sub = this.createOscillator('sawtooth', 220, 0.3, 0.35);
+          if (sub) {
+            sub.osc.frequency.exponentialRampToValueAtTime(50, this.ctx.currentTime + 0.25);
+            sub.osc.start();
+            sub.osc.stop(this.ctx.currentTime + 0.3);
+          }
+
+          noiseNode.start();
+          noiseNode.stop(this.ctx.currentTime + 0.35);
+        }
+
+        startMusic() {
+          this.init();
+          this.resume();
+          if (this.arpeggiatorId) return;
+
+          this.step = 0;
+          const playStep = () => {
+            if (!this.ctx || !this.volumeNode || !this.enabled || !loopRef.settings.enableSynthMusic) return;
+            const noteFreq = this.bassScale[this.step % this.bassScale.length];
+            
+            const bassOsc = this.ctx.createOscillator();
+            const bassGain = this.ctx.createGain();
+            
+            bassOsc.type = 'sawtooth';
+            bassOsc.frequency.setValueAtTime(noteFreq, this.ctx.currentTime);
+            
+            bassGain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+            bassGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.22);
+            
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(250, this.ctx.currentTime);
+            filter.frequency.linearRampToValueAtTime(800, this.ctx.currentTime + 0.05);
+            filter.frequency.linearRampToValueAtTime(100, this.ctx.currentTime + 0.22);
+
+            bassOsc.connect(filter);
+            filter.connect(bassGain);
+            bassGain.connect(this.volumeNode);
+
+            bassOsc.start();
+            bassOsc.stop(this.ctx.currentTime + 0.25);
+
+            if (this.step % 4 === 2) {
+              const blipOsc = this.ctx.createOscillator();
+              const blipGain = this.ctx.createGain();
+              blipOsc.type = 'sine';
+              blipOsc.frequency.setValueAtTime(noteFreq * 4, this.ctx.currentTime);
+              blipGain.gain.setValueAtTime(0.015, this.ctx.currentTime);
+              blipGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.12);
+              
+              blipOsc.connect(blipGain);
+              blipGain.connect(this.volumeNode);
+              blipOsc.start();
+              blipOsc.stop(this.ctx.currentTime + 0.15);
+            }
+
+            this.step++;
+            const nextTime = (60 / this.bpm) * 500;
+            this.arpeggiatorId = setTimeout(playStep, nextTime);
+          };
+
+          playStep();
+        }
+
+        stopMusic() {
+          if (this.arpeggiatorId) {
+            clearTimeout(this.arpeggiatorId);
+            this.arpeggiatorId = null;
+          }
+        }
+
+        adjustTempo(factor) {
+          this.bpm = Math.min(160, Math.max(100, 110 + factor * 5));
+        }
+      }
+
+      const AudioSynth = new AudioSynthEngine();
+
+      // -----------------------------------------------------------------------
+      // GAME MODEL COMPONENTS (Player, Obstacle, Particle, PowerUp)
+      // -----------------------------------------------------------------------
+      class Player {
+        constructor() {
+          this.x = 100;
+          this.y = 0;
+          this.width = 18;
+          this.height = 36;
+          this.vy = 0;
+          this.isGrounded = true;
+          this.isSliding = false;
+          this.slideTimer = 0;
+        }
+
+        update(canvasWidth, canvasHeight, keys) {
+          const sensitivity = loopRef.settings.playerSpeed;
+
+          if (keys['ArrowLeft'] || keys['KeyA']) this.x -= sensitivity;
+          if (keys['ArrowRight'] || keys['KeyD']) this.x += sensitivity;
+
+          if (this.x < 15) this.x = 15;
+          if (this.x > canvasWidth - 15 - this.width) this.x = canvasWidth - 15 - this.width;
+
+          const gravity = 0.55;
+          this.y += this.vy;
+          this.vy += gravity;
+
+          const floorY = canvasHeight - 60;
+          if (this.y >= floorY) {
+            this.y = floorY;
+            this.vy = 0;
+            this.isGrounded = true;
+          }
+
+          if ((keys['ArrowDown'] || keys['KeyS']) && !this.isGrounded) {
+            this.vy += 1.8;
+          }
+
+          if ((keys['ArrowDown'] || keys['KeyS']) && this.isGrounded) {
+            this.isSliding = true;
+            this.slideTimer = 18;
+          }
+
+          if (this.isSliding) {
+            this.height = 18;
+            this.slideTimer--;
+            if (this.slideTimer <= 0) {
+              this.isSliding = false;
+              this.height = 36;
+              this.y = floorY;
+            }
+          }
+
+          // Spawning trails dust
+          if (Math.random() < 0.35 && loopRef.settings.particleCount > 0) {
+            loopRef.particles.push(
+              new Particle(
+                this.x + this.width / 2, 
+                this.y + (this.isSliding ? 14 : 32), 
+                -1.2 - Math.random() * 2, 
+                Math.random() * 0.5 - 0.25, 
+                loopRef.activePalette.trail, 
+                3 + Math.random() * 4
+              )
+            );
+          }
+        }
+
+        draw(cDraw) {
+          cDraw.save();
+          const pCol = loopRef.activePalette.player;
+          cDraw.shadowBlur = 18;
+          cDraw.shadowColor = pCol;
+          cDraw.fillStyle = pCol;
+
+          // Capsule
+          cDraw.beginPath();
+          cDraw.roundRect(this.x, this.y, this.width, this.height, [this.isSliding ? 6 : 10]);
+          cDraw.fill();
+
+          // Visor helmet accent
+          cDraw.fillStyle = '#ffffff';
+          cDraw.shadowBlur = 4;
+          if (this.isSliding) {
+            cDraw.fillRect(this.x + this.width - 6, this.y + 4, 4, 3);
+          } else {
+            cDraw.fillRect(this.x + this.width - 6, this.y + 6, 4, 4);
+          }
+
+          if (loopRef.shieldActive) {
+            cDraw.strokeStyle = loopRef.activePalette.shield;
+            cDraw.lineWidth = 2.5;
+            cDraw.shadowColor = loopRef.activePalette.shield;
+            cDraw.shadowBlur = 15;
+            cDraw.beginPath();
+            cDraw.arc(
+              this.x + this.width / 2, 
+              this.y + this.height / 2, 
+              Math.max(this.width, this.height) * 0.75 + Math.sin(Date.now() / 80) * 3, 
+              0, 
+              Math.PI * 2
+            );
+            cDraw.stroke();
+          }
+          cDraw.restore();
+        }
+      }
+
+      class Obstacle {
+        constructor(canvasWidth, canvasHeight, type, currentLevel) {
+          this.type = type;
+          const velocityScalar = loopRef.settings.baseObstacleSpeed + (currentLevel - 1) * loopRef.settings.speedFactor;
+          this.beamActive = false;
+          this.beamTimer = 0;
+
+          if (this.type === 'BLOCK') {
+            this.width = 25 + Math.random() * 32;
+            this.height = 20 + Math.random() * 25;
+            this.x = Math.random() * (canvasWidth - this.width - 30) + 15;
+            this.y = -50;
+            this.vx = 0;
+            this.vy = velocityScalar * (0.8 + Math.random() * 0.7);
+            this.glowColor = loopRef.activePalette.block;
+          } 
+          else if (this.type === 'BEAM') {
+            this.width = canvasWidth;
+            this.height = 12;
+            this.x = 0;
+            this.y = -100;
+            this.vx = 0;
+            this.vy = velocityScalar * 0.65;
+            this.glowColor = loopRef.activePalette.beam;
+            this.beamTimer = 65;
+            
+            this.gapWidth = 85 + Math.random() * 30;
+            this.gapX = Math.random() * (canvasWidth - this.gapWidth - 60) + 30;
+          } 
+          else {
+            // Projectile
+            this.width = 15;
+            this.height = 15;
+            this.x = Math.random() * (canvasWidth - 100) + 50;
+            this.y = -30;
+            this.vy = velocityScalar * 0.4;
+
+            const playerRef = loopRef.player;
+            if (playerRef) {
+              const dx = playerRef.x - this.x;
+              const dy = playerRef.y - this.y;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              this.vx = (dx / dist) * velocityScalar * 0.85;
+              this.vy = (dy / dist) * velocityScalar * 0.85;
+            } else {
+              this.vx = 0;
+            }
+            this.glowColor = loopRef.activePalette.projectile;
+          }
+        }
+
+        update(canvasWidth, canvasHeight) {
+          const slowMultiplier = loopRef.slowMoActive ? 0.45 : 1.0;
+
+          if (this.type === 'BEAM') {
+            this.y += this.vy * slowMultiplier;
+            if (this.beamTimer > 0) {
+              this.beamTimer -= slowMultiplier;
+              if (this.beamTimer <= 0) {
+                this.beamActive = true;
+                AudioSynth.playLaser();
+              }
+            }
+          } 
+          else if (this.type === 'PROJECTILE') {
+            const playerRef = loopRef.player;
+            if (playerRef && this.y < playerRef.y - 120) {
+              const dx = playerRef.x - this.x;
+              const dy = playerRef.y - this.y;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              const targetVx = (dx / dist) * (loopRef.settings.baseObstacleSpeed + 1);
+              this.vx = this.vx * 0.95 + targetVx * 0.05;
+            }
+            
+            this.x += this.vx * slowMultiplier;
+            this.y += this.vy * slowMultiplier;
+
+            if (Math.random() < 0.2 && loopRef.settings.particleCount > 0) {
+              loopRef.particles.push(
+                new Particle(
+                  this.x + this.width / 2,
+                  this.y + this.height / 2,
+                  -this.vx * 0.3 + (Math.random() - 0.5),
+                  -this.vy * 0.3 + (Math.random() - 0.5),
+                  this.glowColor,
+                  2 + Math.random() * 3
+                )
+              );
+            }
+          } 
+          else {
+            this.x += this.vx * slowMultiplier;
+            this.y += this.vy * slowMultiplier;
+          }
+        }
+
+        draw(cDraw) {
+          cDraw.save();
+
+          if (this.type === 'BEAM') {
+            const gX = this.gapX;
+            const gW = this.gapWidth;
+
+            if (!this.beamActive) {
+              cDraw.strokeStyle = 'rgba(239, 68, 68, 0.5)';
+              cDraw.lineWidth = 1.5;
+              cDraw.setLineDash([8, 6]);
+
+              cDraw.beginPath();
+              cDraw.moveTo(0, this.y);
+              cDraw.lineTo(gX, this.y);
+              cDraw.stroke();
+
+              cDraw.beginPath();
+              cDraw.moveTo(gX + gW, this.y);
+              cDraw.lineTo(cDraw.canvas.width, this.y);
+              cDraw.stroke();
+
+              // Safe opening highlight green
+              cDraw.strokeStyle = 'rgba(34, 197, 94, 0.45)';
+              cDraw.beginPath();
+              cDraw.moveTo(gX, this.y);
+              cDraw.lineTo(gX + gW, this.y);
+              cDraw.stroke();
+
+              cDraw.fillStyle = 'rgba(239, 68, 68, 0.9)';
+              cDraw.font = '9px monospace';
+              cDraw.fillText('⚡ WARNING: CONGESTED LASER ⚡', cDraw.canvas.width / 2 - 80, this.y - 6);
+            } else {
+              cDraw.strokeStyle = this.glowColor;
+              cDraw.lineWidth = this.height;
+              cDraw.shadowBlur = 18;
+              cDraw.shadowColor = this.glowColor;
+
+              cDraw.beginPath();
+              cDraw.moveTo(0, this.y);
+              cDraw.lineTo(gX, this.y);
+              cDraw.stroke();
+
+              cDraw.beginPath();
+              cDraw.moveTo(gX + gW, this.y);
+              cDraw.lineTo(cDraw.canvas.width, this.y);
+              cDraw.stroke();
+
+              // Sparkling edge nodes
+              cDraw.fillStyle = '#ffffff';
+              cDraw.shadowBlur = 15;
+              cDraw.shadowColor = '#ffffff';
+              cDraw.beginPath();
+              cDraw.arc(gX, this.y, this.height * 0.6, 0, Math.PI * 2);
+              cDraw.arc(gX + gW, this.y, this.height * 0.6, 0, Math.PI * 2);
+              cDraw.fill();
+            }
+          } 
+          else if (this.type === 'PROJECTILE') {
+            const r = this.width / 2;
+            cDraw.fillStyle = this.glowColor;
+            cDraw.shadowBlur = 18;
+            cDraw.shadowColor = this.glowColor;
+
+            cDraw.beginPath();
+            cDraw.moveTo(this.x + r, this.y);
+            cDraw.lineTo(this.x + this.width, this.y + r);
+            cDraw.lineTo(this.x + r, this.y + this.height);
+            cDraw.lineTo(this.x, this.y + r);
+            cDraw.closePath();
+            cDraw.fill();
+
+            cDraw.fillStyle = '#ffffff';
+            cDraw.beginPath();
+            cDraw.arc(this.x + r, this.y + r, r * 0.5, 0, Math.PI * 2);
+            cDraw.fill();
+          } 
+          else {
+            cDraw.fillStyle = this.glowColor;
+            cDraw.shadowBlur = 15;
+            cDraw.shadowColor = this.glowColor;
+
+            cDraw.beginPath();
+            cDraw.roundRect(this.x, this.y, this.width, this.height, [4]);
+            cDraw.fill();
+
+            cDraw.strokeStyle = 'rgba(255,255,255,0.25)';
+            cDraw.lineWidth = 1;
+            cDraw.strokeRect(this.x + 3, this.y + 3, this.width - 6, this.height - 6);
+          }
+          cDraw.restore();
+        }
+
+        checkCollision(playerRef) {
+          if (this.type === 'BEAM') {
+            if (!this.beamActive) return false;
+            const beamMin = this.y - this.height / 2;
+            const beamMax = this.y + this.height / 2;
+            const overlap = (playerRef.y <= beamMax && playerRef.y + playerRef.height >= beamMin);
+
+            if (overlap) {
+              const inGap = (playerRef.x > this.gapX && (playerRef.x + playerRef.width) < (this.gapX + this.gapWidth));
+              return !inGap;
+            }
+            return false;
+          }
+
+          const tolerance = 2.5;
+          return (
+            playerRef.x + tolerance < this.x + this.width &&
+            playerRef.x + playerRef.width - tolerance > this.x &&
+            playerRef.y + tolerance < this.y + this.height &&
+            playerRef.y + playerRef.height - tolerance > this.y
+          );
+        }
+      }
+
+      class PowerUp {
+        constructor(canvasWidth, canvasHeight) {
+          this.size = 14;
+          this.x = Math.random() * (canvasWidth - 100) + 50;
+          this.y = -40;
+          this.vy = 1.6 + Math.random() * 1.2;
+          this.bobOffset = Math.random() * Math.PI * 2;
+
+          const rand = Math.random();
+          if (rand < 0.35) this.type = 'SHIELD';
+          else if (rand < 0.60) this.type = 'SLOWMO';
+          else if (rand < 0.80) this.type = 'BLAST';
+          else this.type = 'MULTIPLIER';
+        }
+
+        update() {
+          this.y += this.vy;
+        }
+
+        draw(cDraw) {
+          cDraw.save();
+          let glowC = loopRef.activePalette.shield;
+          let letter = 'S';
+
+          if (this.type === 'SLOWMO') {
+            glowC = '#fbbf24';
+            letter = 'T';
+          } 
+          else if (this.type === 'BLAST') {
+            glowC = '#d946ef';
+            letter = 'B';
+          } 
+          else if (this.type === 'MULTIPLIER') {
+            glowC = '#10b981';
+            letter = 'M';
+          }
+
+          cDraw.shadowBlur = 20;
+          cDraw.shadowColor = glowC;
+
+          const pulseRad = this.size * 0.75 + Math.sin((Date.now() / 150) + this.bobOffset) * 2;
+
+          cDraw.strokeStyle = glowC;
+          cDraw.lineWidth = 1.6;
+          cDraw.beginPath();
+          cDraw.arc(this.x, this.y, pulseRad * 1.3, 0, Math.PI * 2);
+          cDraw.stroke();
+
+          // Outer secondary orbiting accents
+          cDraw.strokeStyle = 'rgba(255,255,255,0.2)';
+          cDraw.lineWidth = 1;
+          cDraw.beginPath();
+          const startArc = (Date.now() / 300) % (Math.PI * 2);
+          cDraw.arc(this.x, this.y, pulseRad * 1.7, startArc, startArc + Math.PI * 0.5);
+          cDraw.stroke();
+
+          cDraw.fillStyle = '#ffffff';
+          cDraw.beginPath();
+          cDraw.arc(this.x, this.y, pulseRad * 0.7, 0, Math.PI * 2);
+          cDraw.fill();
+
+          cDraw.fillStyle = glowC;
+          cDraw.font = 'bold 9px monospace';
+          cDraw.textAlign = 'center';
+          cDraw.textBaseline = 'middle';
+          cDraw.fillText(letter, this.x, this.y + 0.5);
+          cDraw.restore();
+        }
+
+        checkCollision(playerRef) {
+          const px = playerRef.x + playerRef.width / 2;
+          const py = playerRef.y + playerRef.height / 2;
+          const dx = px - this.x;
+          const dy = py - this.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          return dist < (playerRef.width * 0.82 + this.size);
+        }
+      }
+
+      class Particle {
+        constructor(startX, startY, vx, vy, color, size) {
+          this.x = startX;
+          this.y = startY;
+          this.vx = vx;
+          this.vy = vy;
+          this.color = color;
+          this.size = size;
+          this.alpha = 1.0;
+          this.decay = 0.02 + Math.random() * 0.035;
+        }
+
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.alpha -= this.decay;
+        }
+
+        draw(cDraw) {
+          cDraw.save();
+          cDraw.globalAlpha = Math.max(0, this.alpha);
+          cDraw.fillStyle = this.color;
+          cDraw.shadowBlur = 8;
+          cDraw.shadowColor = this.color;
+          cDraw.beginPath();
+          cDraw.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          cDraw.fill();
+          cDraw.restore();
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // GAME MECHANICS EVENT LOOPS (Ticks, Collision, Powerup Deck updates)
+      // -----------------------------------------------------------------------
+      let animationFrameId;
+
+      function updateActivePowerupsHUD() {
+        const deck = document.getElementById('hud-powerups-deck');
+        deck.innerHTML = '';
+
+        if (loopRef.shieldActive) {
+          deck.innerHTML += `
+            <div class="bg-slate-950/85 border border-cyan-400 px-2.5 py-1 rounded-xl flex items-center gap-1.5 animate-bounce shadow-md">
+              <span class="text-[8px] md:text-[9px] text-slate-300 uppercase tracking-widest font-mono">Shield</span>
+              <span class="text-[10px] md:text-xs font-bold text-cyan-400 tabular-nums">${Math.ceil(loopRef.shieldTimeLeft / 1000)}s</span>
+            </div>
+          `;
+        }
+        if (loopRef.slowMoActive) {
+          deck.innerHTML += `
+            <div class="bg-slate-950/85 border border-amber-400 px-2.5 py-1 rounded-xl flex items-center gap-1.5 animate-pulse shadow-md">
+              <span class="text-[8px] md:text-[9px] text-slate-300 uppercase tracking-widest font-mono">Slow</span>
+              <span class="text-[10px] md:text-xs font-bold text-amber-400 tabular-nums">${Math.ceil(loopRef.slowMoTimeLeft / 1000)}s</span>
+            </div>
+          `;
+        }
+        if (loopRef.multiplierActive) {
+          deck.innerHTML += `
+            <div class="bg-slate-950/85 border border-emerald-400 px-2.5 py-1 rounded-xl flex items-center gap-1.5 animate-pulse shadow-md">
+              <span class="text-[8px] md:text-[9px] text-slate-300 uppercase tracking-widest font-mono">2X Score</span>
+              <span class="text-[10px] md:text-xs font-bold text-emerald-400 tabular-nums">${Math.ceil(loopRef.multiplierTimeLeft / 1000)}s</span>
+            </div>
+          `;
+        }
+      }
+
+      function gameTick(timestamp) {
+        if (loopRef.gameState !== 'PLAYING') return;
+
+        if (!loopRef.lastTime) loopRef.lastTime = timestamp;
+        const deltaTime = timestamp - loopRef.lastTime;
+        loopRef.lastTime = timestamp;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Shake viewport check
+        ctx.save();
+        if (loopRef.shakeTime > 0) {
+          const dx = (Math.random() - 0.5) * loopRef.shakeIntensity;
+          const dy = (Math.random() - 0.5) * loopRef.shakeIntensity;
+          ctx.translate(dx, dy);
+          loopRef.shakeTime -= deltaTime;
+        }
+
+        // Draw nostalgic vector grids background
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.lineWidth = 1;
+        const spacing = 32;
+        for (let x = 0; x < canvas.width; x += spacing) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+          ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += spacing) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+          ctx.stroke();
+        }
+
+        // Score multiplier additions
+        const pointsScalar = loopRef.multiplierActive ? 2 : 1;
+        loopRef.score += pointsScalar;
+        document.getElementById('live-score-hud').innerText = String(loopRef.score).padStart(4, '0');
+
+        // Dynamic level increments
+        const oldLvl = loopRef.level;
+        loopRef.level = Math.floor(loopRef.score / 500) + 1;
+        document.getElementById('live-level-hud').innerText = loopRef.level;
+        if (loopRef.level !== oldLvl) {
+          AudioSynth.playLevelUp();
+          AudioSynth.adjustTempo(loopRef.level);
+        }
+
+        // Timers managing
+        if (loopRef.shieldActive) {
+          loopRef.shieldTimeLeft -= deltaTime;
+          if (loopRef.shieldTimeLeft <= 0) loopRef.shieldActive = false;
+        }
+        if (loopRef.slowMoActive) {
+          loopRef.slowMoTimeLeft -= deltaTime;
+          if (loopRef.slowMoTimeLeft <= 0) loopRef.slowMoActive = false;
+        }
+        if (loopRef.multiplierActive) {
+          loopRef.multiplierTimeLeft -= deltaTime;
+          if (loopRef.multiplierTimeLeft <= 0) loopRef.multiplierActive = false;
+        }
+        updateActivePowerupsHUD();
+
+        // Update player movements
+        loopRef.player.update(canvas.width, canvas.height, loopRef.keys);
+        loopRef.player.draw(ctx);
+
+        // Manage obstacle spawner cycles
+        loopRef.spawnTimer += deltaTime;
+        loopRef.timeSinceLastBeam += deltaTime;
+        const targetDelay = Math.max(480, loopRef.settings.spawnInterval - (loopRef.level - 1) * 110);
+
+        if (loopRef.spawnTimer >= targetDelay) {
+          loopRef.spawnTimer = 0;
+          let roll = Math.random();
+          let oType = 'BLOCK';
+
+          if (loopRef.level >= 3 && roll < 0.28) {
+            oType = 'PROJECTILE';
+          } 
+          else if (loopRef.level >= 2 && roll < 0.5) {
+            if (loopRef.timeSinceLastBeam >= 3000) {
+              oType = 'BEAM';
+              loopRef.timeSinceLastBeam = 0;
+            } else {
+              oType = 'BLOCK';
+            }
+          }
+          loopRef.obstacles.push(new Obstacle(canvas.width, canvas.height, oType, loopRef.level));
+        }
+
+        // Spawning powerup orbs
+        loopRef.powerupTimer += deltaTime;
+        if (loopRef.powerupTimer >= 10000) {
+          loopRef.powerupTimer = 0;
+          if (Math.random() < 0.45) {
+            loopRef.powerups.push(new PowerUp(canvas.width, canvas.height));
+          }
+        }
+
+        // Render current layouts list
+        for (let i = loopRef.obstacles.length - 1; i >= 0; i--) {
+          const obs = loopRef.obstacles[i];
+          obs.update(canvas.width, canvas.height);
+          obs.draw(ctx);
+
+          if (obs.checkCollision(loopRef.player)) {
+            if (loopRef.shieldActive) {
+              // Spark shields absorb
+              for (let k = 0; k < 12; k++) {
+                loopRef.particles.push(new Particle(obs.x + 10, obs.y + 10, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, loopRef.activePalette.shield, 1.5 + Math.random() * 2));
+              }
+              loopRef.obstacles.splice(i, 1);
+              AudioSynth.playShieldBreak();
+            } else {
+              // GAME OVER IMPACTS
+              triggerGameOver();
+            }
+          }
+
+          // Offscreen culling safety sweep
+          if (obs.x < -canvas.width || obs.x > canvas.width + 40 || obs.y > canvas.height + 40) {
+            loopRef.obstacles.splice(i, 1);
+          }
+        }
+
+        // Render powerup orbs
+        for (let i = loopRef.powerups.length - 1; i >= 0; i--) {
+          const pw = loopRef.powerups[i];
+          pw.update();
+          pw.draw(ctx, loopRef.activePalette.shield);
+
+          if (pw.checkCollision(loopRef.player)) {
+            let col = loopRef.activePalette.shield;
+
+            if (pw.type === 'SHIELD') {
+              AudioSynth.playShield();
+              loopRef.shieldActive = true;
+              loopRef.shieldTimeLeft = loopRef.settings.shieldDuration;
+              col = loopRef.activePalette.shield;
+            } 
+            else if (pw.type === 'SLOWMO') {
+              AudioSynth.playSlowMo();
+              loopRef.slowMoActive = true;
+              loopRef.slowMoTimeLeft = 6000;
+              col = '#fbbf24';
+            } 
+            else if (pw.type === 'BLAST') {
+              AudioSynth.playBlast();
+              loopRef.shakeTime = 250;
+              loopRef.shakeIntensity = 10;
+              col = '#d946ef';
+
+              for (const obsRef of loopRef.obstacles) {
+                for (let k = 0; k < 8; k++) {
+                  loopRef.particles.push(new Particle(obsRef.x + 12, obsRef.y + 12, (Math.random()-0.5)*8, (Math.random()-0.5)*8, '#d946ef', 1.5 + Math.random()*2.5));
+                }
+              }
+              loopRef.obstacles = [];
+            } 
+            else if (pw.type === 'MULTIPLIER') {
+              AudioSynth.playMultiplier();
+              loopRef.multiplierActive = true;
+              loopRef.multiplierTimeLeft = 8000;
+              col = '#10b981';
+            }
+
+            loopRef.powerups.splice(i, 1);
+
+            // Confetti sparks
+            for (let p = 0; p < 18; p++) {
+              loopRef.particles.push(new Particle(pw.x, pw.y, (Math.random()-0.5)*5, (Math.random()-0.5)*5, col, 2 + Math.random()*3));
+            }
+          }
+
+          if (pw.y > canvas.height + 40) {
+            loopRef.powerups.splice(i, 1);
+          }
+        }
+
+        // Particle vectors logic
+        for (let i = loopRef.particles.length - 1; i >= 0; i--) {
+          const p = loopRef.particles[i];
+          p.update();
+          p.draw(ctx);
+          if (p.alpha <= 0) {
+            loopRef.particles.splice(i, 1);
+          }
+        }
+
+        ctx.restore();
+        animationFrameId = requestAnimationFrame(gameTick);
+      }
+
+      // -----------------------------------------------------------------------
+      // STATE HANDLERS (Start, Pause, GameOver, LocalStorage Saves)
+      // -----------------------------------------------------------------------
+      function triggerStart() {
+        AudioSynth.init();
+        AudioSynth.resume();
+
+        loopRef.gameState = 'PLAYING';
+        loopRef.score = 0;
+        loopRef.level = 1;
+        loopRef.obstacles = [];
+        loopRef.particles = [];
+        loopRef.powerups = [];
+        loopRef.shieldActive = false;
+        loopRef.slowMoActive = false;
+        loopRef.multiplierActive = false;
+        loopRef.timeSinceLastBeam = 3000;
+        loopRef.spawnTimer = 0;
+        loopRef.powerupTimer = 0;
+
+        document.getElementById('board-start-screen').classList.add('hidden');
+        document.getElementById('board-gameover-screen').classList.add('hidden');
+        document.getElementById('live-hud-layer').classList.remove('hidden');
+
+        loopRef.player = new Player();
+        loopRef.lastTime = performance.now();
+
+        AudioSynth.stopMusic();
+        AudioSynth.adjustTempo(1);
+        AudioSynth.startMusic();
+
+        animationFrameId = requestAnimationFrame(gameTick);
+      }
+
+      function triggerGameOver() {
+        loopRef.gameState = 'GAMEOVER';
+        cancelAnimationFrame(animationFrameId);
+
+        AudioSynth.stopMusic();
+        AudioSynth.playCrash();
+
+        // Update High Score persistency
+        const finalS = loopRef.score;
+        const initialsInput = document.getElementById('player-initials-input');
+        const initials = initialsInput.value.trim().toUpperCase() || 'RUNNER';
+
+        // Keep input updated in UI and persist to localStorage
+        initialsInput.value = initials;
+        try {
+          localStorage.setItem('stand_cyber_initials', initials);
+        } catch(e) { console.error(e); }
+
+        if (finalS > highScore) {
+          highScore = finalS;
+          try {
+            localStorage.setItem('stand_cyber_pb', highScore.toString());
+          } catch(e) { console.error(e); }
+          document.getElementById('header-pb').innerText = highScore;
+        }
+
+        // Append to history catalog
+        const record = { name: initials, score: finalS, date: new Date().toLocaleDateString() };
+        highScoreHistory = [record, ...highScoreHistory].slice(0, 8);
+        try {
+          localStorage.setItem('stand_cyber_history', JSON.stringify(highScoreHistory));
+        } catch(e) { console.error(e); }
+
+        renderRunsHistoryList();
+
+        document.getElementById('gov-player-initials').innerText = initials;
+        document.getElementById('gov-final-score').innerText = finalS;
+        document.getElementById('gov-record-score').innerText = highScore;
+
+        document.getElementById('board-gameover-screen').classList.remove('hidden');
+      }
+
+      function renderRunsHistoryList() {
+        const container = document.getElementById('runs-history-container');
+        if (highScoreHistory.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-12">
+              <p class="text-xs font-mono text-slate-500 italic">No runs recorded.</p>
+              <p class="text-[9px] font-mono text-slate-600 mt-1 uppercase">Fly onto the board to log data!</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = highScoreHistory.map((run, idx) => `
+          <div class="flex items-center justify-between font-mono text-xs bg-white/5 border border-white/10 p-2 rounded-xl hover:bg-white/10 transition-all">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] text-cyan-500 font-bold">0${idx+1}</span>
+              <span class="text-slate-200 font-semibold uppercase">${run.name}</span>
+            </div>
+            <div class="text-right">
+              <span class="text-[var(--player-color)] font-bold">${run.score}</span>
+              <span class="text-[8px] text-slate-500 block">${run.date}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Initial render history list
+      renderRunsHistoryList();
+
+      // Keyboard Controls handlers
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyS'].includes(e.code)) e.preventDefault();
+        loopRef.keys[e.code] = true;
+
+        if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') {
+          if (loopRef.gameState === 'PLAYING' && loopRef.player && loopRef.player.isGrounded) {
+            loopRef.player.vy = -11;
+            loopRef.player.isGrounded = false;
+            AudioSynth.playLaser();
+          }
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        loopRef.keys[e.code] = false;
+      });
+
+      // Pointer interactive coordinates matching (touch support)
+      canvas.addEventListener('pointerdown', (e) => {
+        AudioSynth.init();
+        AudioSynth.resume();
+        if (loopRef.gameState !== 'PLAYING' || !loopRef.player) return;
+        updatePlayerCoordinateFromEvent(e);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (loopRef.gameState !== 'PLAYING' || !loopRef.player) return;
+        updatePlayerCoordinateFromEvent(e);
+      });
+
+      function updatePlayerCoordinateFromEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.clientX - rect.left;
+        const clientY = e.clientY - rect.top;
+
+        const targetX = clientX - loopRef.player.width / 2;
+        loopRef.player.x = loopRef.player.x * 0.7 + targetX * 0.3;
+
+        // Jump tap
+        if (clientY < canvas.height * 0.5 && loopRef.player.isGrounded) {
+          loopRef.player.vy = -11;
+          loopRef.player.isGrounded = false;
+          AudioSynth.playLaser();
+        }
+      }
+
+      // Touch Buttons Controls bindings
+      document.getElementById('touch-jump-btn').addEventListener('click', () => {
+        if (loopRef.gameState === 'PLAYING' && loopRef.player && loopRef.player.isGrounded) {
+          loopRef.player.vy = -11;
+          loopRef.player.isGrounded = false;
+          AudioSynth.playLaser();
+        }
+      });
+      document.getElementById('touch-slide-btn').addEventListener('click', () => {
+        if (loopRef.gameState === 'PLAYING' && loopRef.player && loopRef.player.isGrounded) {
+          loopRef.player.isSliding = true;
+          loopRef.player.slideTimer = 18;
+          AudioSynth.playShieldBreak();
+        }
+      });
+
+      // Initiate Game Trigger click
+      document.getElementById('play-initiate-btn').addEventListener('click', triggerStart);
+      document.getElementById('play-reload-btn').addEventListener('click', triggerStart);
+
+      // Sound button controller
+      const sfxBtn = document.getElementById('sfx-toggle-btn');
+      sfxBtn.addEventListener('click', () => {
+        AudioSynth.enabled = !AudioSynth.enabled;
+        sfxBtn.innerHTML = AudioSynth.enabled ? '🔊 Sound ON' : '🔇 Sound OFF';
+        sfxBtn.classList.toggle('bg-red-500/10', !AudioSynth.enabled);
+        sfxBtn.classList.toggle('text-red-400', !AudioSynth.enabled);
+      });
+
+      // -----------------------------------------------------------------------
+      // CONFIGURATION DECK ADJUSTMENTS (Sliders, Checkboxes, Graph recalculations)
+      // -----------------------------------------------------------------------
+      document.getElementById('slider-speed').addEventListener('input', (e) => {
+        loopRef.settings.playerSpeed = parseFloat(e.target.value);
+        document.getElementById('slider-speed-val').innerText = e.target.value;
+      });
+      document.getElementById('slider-base').addEventListener('input', (e) => {
+        loopRef.settings.baseObstacleSpeed = parseFloat(e.target.value);
+        document.getElementById('slider-base-val').innerText = e.target.value;
+        drawSVGChart();
+      });
+      document.getElementById('slider-factor').addEventListener('input', (e) => {
+        loopRef.settings.speedFactor = parseFloat(e.target.value);
+        document.getElementById('slider-factor-val').innerText = e.target.value;
+        drawSVGChart();
+      });
+      document.getElementById('slider-vol').addEventListener('input', (e) => {
+        loopRef.settings.volume = parseFloat(e.target.value);
+        document.getElementById('slider-vol-val').innerText = Math.round(e.target.value * 100) + '%';
+        AudioSynth.setVolume(loopRef.settings.volume);
+      });
+      document.getElementById('check-synth').addEventListener('change', (e) => {
+        loopRef.settings.enableSynthMusic = e.target.checked;
+        if (!e.target.checked) AudioSynth.stopMusic();
+        else if (loopRef.gameState === 'PLAYING') AudioSynth.startMusic();
+      });
+
+      // Tab Shift handlers
+      const tabs = ['tab-engine', 'tab-progression', 'tab-themes', 'tab-blueprint'];
+      const decks = ['deck-engine', 'deck-progression', 'deck-themes', 'deck-blueprint'];
+
+      tabs.forEach((tabId, idx) => {
+        document.getElementById(tabId).addEventListener('click', () => {
+          tabs.forEach(t => document.getElementById(t).classList.remove('active'));
+          decks.forEach(d => document.getElementById(d).classList.add('hidden'));
+
+          document.getElementById(tabId).classList.add('active');
+          document.getElementById(decks[idx]).classList.remove('hidden');
+
+          if (tabId === 'tab-progression') {
+            drawSVGChart();
+          }
+        });
+      });
+
+      // -----------------------------------------------------------------------
+      // SVG DIFFICULTY MATRIX CHART PROCEDURAL VECTOR GENERATIONS
+      // -----------------------------------------------------------------------
+      function drawSVGChart() {
+        const svg = document.getElementById('difficulty-svg-chart');
+        if (!svg) return;
+
+        const w = 340;
+        const h = 150;
+        const padL = 35;
+        const padR = 30;
+        const padT = 15;
+        const padB = 20;
+
+        const graphW = w - padL - padR;
+        const graphH = h - padT - padB;
+
+        const baseS = loopRef.settings.baseObstacleSpeed;
+        const factor = loopRef.settings.speedFactor;
+
+        // Points
+        const points = [];
+        for (let i = 0; i < 8; i++) {
+          const sVal = baseS + i * factor;
+          const delayVal = Math.max(450, 1200 - i * 85);
+          points.push({ speed: sVal, delay: delayVal });
+        }
+
+        const maxS = 6;
+        const maxD = 1800;
+
+        let pathSpeed = '';
+        let pathDelay = '';
+        let dotsSpeed = '';
+        let dotsDelay = '';
+
+        points.forEach((pt, idx) => {
+          const x = padL + (idx * graphW / 7);
+          const ySpeed = padT + graphH - (pt.speed / maxS * graphH);
+          const yDelay = padT + graphH - (pt.delay / maxD * graphH);
+
+          if (idx === 0) {
+            pathSpeed = `M ${x} ${ySpeed}`;
+            pathDelay = `M ${x} ${yDelay}`;
+          } else {
+            pathSpeed += ` L ${x} ${ySpeed}`;
+            pathDelay += ` L ${x} ${yDelay}`;
+          }
+
+          dotsSpeed += `<circle cx="${x}" cy="${ySpeed}" r="3" fill="var(--player-color)" class="cursor-pointer" />`;
+          dotsDelay += `<circle cx="${x}" cy="${yDelay}" r="3" fill="var(--shield-color)" class="cursor-pointer" />`;
+        });
+
+        let gridH = '';
+        for (let line = 1; line < 4; line++) {
+          const yGrid = padT + (line * graphH / 4);
+          gridH += `<line x1="${padL}" y1="${yGrid}" x2="${w - padR}" y2="${yGrid}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 3"/>`;
+        }
+
+        let labelX = '';
+        for (let k = 0; k < 8; k++) {
+          const x = padL + (k * graphW / 7);
+          labelX += `<text x="${x}" y="${h - 4}" fill="#64748b" font-size="8" font-family="monospace" text-anchor="middle">L${k+1}</text>`;
+        }
+
+        svg.innerHTML = `
+          <rect x="${padL}" y="${padT}" width="${graphW}" height="${graphH}" fill="rgba(255,255,255,0.015)" />
+          ${gridH}
+
+          <text x="6" y="${padT + 8}" fill="var(--player-color)" font-size="8" font-family="monospace">6fps</text>
+          <text x="6" y="${h - padB}" fill="var(--player-color)" font-size="8" font-family="monospace">1fps</text>
+
+          <text x="${w - 24}" y="${padT + 8}" fill="var(--shield-color)" font-size="8" font-family="monospace">1.8s</text>
+          <text x="${w - 24}" y="${h - padB}" fill="var(--shield-color)" font-size="8" font-family="monospace">0.4s</text>
+
+          <path d="${pathSpeed}" fill="none" stroke="var(--player-color)" stroke-width="2.5" stroke-linecap="round" />
+          <path d="${pathDelay}" fill="none" stroke="var(--shield-color)" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round" />
+
+          ${dotsSpeed}
+          ${dotsDelay}
+          ${labelX}
+        `;
+      }
+
+      // -----------------------------------------------------------------------
+      // THEMATIC SELECTION PANEL BUILDER (Switches CSS custom variables instantly)
+      // -----------------------------------------------------------------------
+      function applyActiveTheme(palette) {
+        loopRef.activePalette = palette;
+        document.documentElement.style.setProperty('--bg-color', palette.bg);
+        document.documentElement.style.setProperty('--player-color', palette.player);
+        document.documentElement.style.setProperty('--trail-color', palette.trail);
+        document.documentElement.style.setProperty('--shield-color', palette.shield);
+        document.documentElement.style.setProperty('--block-color', palette.block);
+        document.documentElement.style.setProperty('--beam-color', palette.beam);
+        document.documentElement.style.setProperty('--projectile-color', palette.projectile);
+        document.documentElement.style.setProperty('--stats-color', palette.stats);
+
+        // Render themes selection deck to highlight current choice
+        const gridHolder = document.getElementById('themes-grid-holder');
+        gridHolder.innerHTML = COLOR_PALETTES.map((p) => {
+          const isActive = p.id === palette.id;
+          return `
+            <button class="w-full flex items-center justify-between p-2.5 rounded-xl border transition-all ${isActive ? 'bg-white/10 border-[var(--stats-color)] text-slate-100' : 'bg-slate-900/30 border-white/5 text-slate-400 hover:bg-white/5 hover:text-slate-200'}" onclick="selectThemeById('${p.id}')">
+              <span class="font-mono text-[11px] font-semibold">${p.name}</span>
+              <div class="flex gap-1">
+                <span class="w-2.5 h-2.5 rounded" style="background:${p.player}"></span>
+                <span class="w-2.5 h-2.5 rounded" style="background:${p.shield}"></span>
+                <span class="w-2.5 h-2.5 rounded" style="background:${p.block}"></span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        drawSVGChart();
+      }
+
+      function selectThemeById(themeId) {
+        const found = COLOR_PALETTES.find(p => p.id === themeId);
+        if (found) {
+          applyActiveTheme(found);
+          AudioSynth.playShield();
+        }
+      }
+
+      // Bind global selectThemeById to window scope for inline onclick checks
+      window.selectThemeById = selectThemeById;
+
+      // Boot parameters
+      applyActiveTheme(COLOR_PALETTES[0]);
+
+    </script>
+  </body>
+</html>
+    
+  </body>
+  
+</html>

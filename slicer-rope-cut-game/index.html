@@ -1,0 +1,2606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slicer: Rope Cut Physics Puzzle</title>
+    <!-- Matter.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <!-- JSZip CDN for robust, redirection-free client-side ZIP packaging -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for premium typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandDark: '#264653',
+                        brandTeal: '#2a9d8f',
+                        brandGold: '#e9c46a',
+                        brandCoral: '#e76f51',
+                        brandOrange: '#f4a261',
+                        hudBg: '#1b222a',
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            background-color: #14262e;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            background: radial-gradient(circle at center, #213e48 0%, #14262e 100%);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+            border-radius: 16px;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen text-slate-100 font-sans p-2">
+
+    <!-- Accessibility Skip Link -->
+    <a href="#game-canvas" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:bg-[#2a9d8f] focus:text-white focus:px-4 focus:py-2 focus:rounded-xl focus:z-50 focus:border focus:border-white/20">Skip to main content</a>
+
+    <!-- Main Heading -->
+    <header class="text-center mb-2 z-10">
+        <h1 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#e9c46a] via-[#f4a261] to-[#e76f51] tracking-wide select-none drop-shadow-lg">
+            Rope Cut Physics Puzzle
+        </h1>
+        <p class="text-xs text-[#2a9d8f] font-mono tracking-widest uppercase opacity-80 mt-0.5">Classic Gravity Puzzle Engine</p>
+    </header>
+
+    <!-- Overall Content Wrapper -->
+    <div class="relative w-full max-w-[620px] aspect-[3/4] flex flex-col justify-between items-center sm:p-2">
+        
+        <!-- HUD Overlay Bar -->
+        <div id="game-hud" class="w-full flex justify-between items-center bg-[#1d353e]/95 border border-white/10 rounded-2xl px-5 py-3 shadow-2xl z-20 backdrop-blur-md">
+            <div class="flex items-center gap-3">
+                <button id="btn-home" class="p-2 bg-white/5 hover:bg-white/10 active:scale-95 rounded-xl border border-white/10 transition cursor-pointer">
+                    <svg class="w-5 h-5 text-[#e9c46a]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                </button>
+                <div class="flex flex-col">
+                    <span id="level-title" class="text-xs text-[#2a9d8f] font-mono tracking-widest font-semibold uppercase">STAGE --</span>
+                    <span id="level-name" class="text-sm font-bold text-white tracking-wide">Select Level</span>
+                </div>
+            </div>
+
+            <!-- Stats/Stars -->
+            <div class="flex items-center gap-4">
+                <div class="bg-[#14262e] px-3 py-1 rounded-xl border border-white/10 flex items-center gap-2">
+                    <span class="text-xs font-mono text-[#2a9d8f] font-semibold">CUTS:</span>
+                    <span id="cut-score" class="text-sm font-bold font-mono tracking-tight text-[#e9c46a] leading-none">0/3</span>
+                </div>
+                <div class="flex items-center gap-1 bg-[#14262e]/80 p-1.5 rounded-xl border border-white/10">
+                    <svg id="hud-star-1" class="w-5 h-5 text-slate-700 transition duration-300" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg id="hud-star-2" class="w-5 h-5 text-slate-700 transition duration-300" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <svg id="hud-star-3" class="w-5 h-5 text-slate-700 transition duration-300" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                </div>
+            </div>
+
+            <!-- Reload / Sound Buttons -->
+            <div class="flex items-center gap-2">
+                <button id="btn-sound" class="p-2 bg-white/5 hover:bg-white/10 active:scale-95 rounded-xl border border-white/10 transition cursor-pointer">
+                    <svg id="sound-icon-on" class="w-5 h-5 text-[#2a9d8f]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/></svg>
+                    <svg id="sound-icon-off" class="w-5 h-5 text-slate-500 hidden" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6h2.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H6.75h-2.25A1.5 1.5 0 013 16.5v-9A1.5 1.5 0 014.5 6H6.75z"/></svg>
+                </button>
+                <button id="btn-restart" class="p-2 bg-white/5 hover:bg-white/10 active:scale-95 rounded-xl border border-white/10 transition cursor-pointer">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Interactive Canvas and Overlay Container -->
+        <div class="relative w-full aspect-[3/4] my-2 bg-[#14262e] rounded-2xl overflow-hidden shadow-2xl border border-white/10 flex items-center justify-center">
+            
+            <canvas id="game-canvas" width="600" height="800" class="w-full h-full object-contain"></canvas>
+
+            <!-- Screen: User Authentication Overlay -->
+            <div id="screen-auth" class="absolute inset-0 bg-[#14262e] flex flex-col items-center justify-center p-6 text-center z-50 transition duration-300">
+                <div class="absolute inset-x-0 top-1/4 h-32 bg-[#2a9d8f]/10 filter blur-3xl rounded-full"></div>
+                <div class="relative z-40 space-y-5 max-w-sm w-full bg-[#1d353e]/90 border border-white/10 p-7 rounded-2xl shadow-2xl backdrop-blur-md">
+                    <div class="space-y-1">
+                        <span class="px-2.5 py-0.5 bg-[#e9c46a]/20 text-[#e9c46a] rounded-full text-[10px] font-bold font-mono tracking-widest uppercase inline-block">PILOT SIGN-IN</span>
+                        <h1 class="text-4xl font-black tracking-tighter text-white leading-none">
+                            SLIP<span class="text-[#e76f51]">S</span>YNC
+                        </h1>
+                        <p class="text-slate-400 text-xs font-medium">Create a profile to save progress across sessions</p>
+                    </div>
+
+                    <div class="space-y-3 text-left">
+                        <div>
+                            <label for="auth-username" class="block text-[10px] font-mono text-[#2a9d8f] uppercase tracking-wider mb-1 font-bold">Pilot Codename</label>
+                            <input type="text" id="auth-username" placeholder="Enter Pilot Nickname" class="w-full px-3 py-2.5 bg-[#14262e] text-white text-sm border border-white/10 rounded-xl focus:border-[#2a9d8f] focus:ring-1 focus:ring-[#2a9d8f] outline-none transition font-sans placeholder-slate-600">
+                        </div>
+
+                        <div>
+                            <label for="auth-pin" class="block text-[10px] font-mono text-[#2a9d8f] uppercase tracking-wider mb-1 font-bold">Profile PIN (Optional Secure Access)</label>
+                            <input type="password" maxlength="6" id="auth-pin" placeholder="Enter optional PIN" class="w-full px-3 py-2.5 bg-[#14262e] text-white text-sm border border-white/10 rounded-xl focus:border-[#2a9d8f] focus:ring-1 focus:ring-[#2a9d8f] outline-none transition font-sans placeholder-slate-600">
+                        </div>
+                    </div>
+
+                    <div id="auth-error-msg" class="text-xs text-[#e76f51] leading-relaxed hidden"></div>
+
+                    <div class="flex flex-col gap-2 pt-1 font-serif">
+                        <button id="btn-submit-auth" class="w-full py-3 bg-[#2a9d8f] hover:bg-emerald-500 text-[#14262e] font-extrabold text-xs tracking-wider uppercase font-mono rounded-xl shadow-md cursor-pointer transition select-none">
+                            CONFIRM PROFILE
+                        </button>
+                        <div class="relative flex py-1 items-center">
+                            <div class="flex-grow border-t border-white/5"></div>
+                            <span class="flex-shrink mx-2 text-slate-500 text-[9px] uppercase font-mono tracking-wide">OR QUICK RECRUIT</span>
+                            <div class="flex-grow border-t border-white/5"></div>
+                        </div>
+                        <button id="btn-guest-auth" class="w-full py-2.5 bg-white/5 hover:bg-white/10 text-[#f4a261] font-bold text-xs tracking-wider uppercase font-mono rounded-xl border border-white/10 cursor-pointer transition select-none">
+                            PLAY AS GUEST
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen: Main Menu Overlay -->
+            <div id="screen-menu" class="absolute inset-0 bg-[#14262e]/98 flex flex-col justify-between p-6 text-center z-30 transition duration-300 hidden">
+                <!-- Top HUD Profile Header Bar -->
+                <div class="w-full flex justify-between items-center py-2.5 px-4 bg-[#1d353e]/85 border border-white/10 rounded-2xl relative z-40 backdrop-blur-md shadow-lg">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <div class="text-left">
+                            <p class="text-[9px] text-[#2a9d8f] leading-none uppercase font-mono tracking-widest font-bold">Pilot Badge</p>
+                            <span id="current-pilot-badge" class="text-xs font-black text-white font-mono leading-tight">Guest</span>
+                        </div>
+                    </div>
+                    <button id="btn-switch-profile" class="text-[9px] text-[#f4a261] hover:text-[#e76f51] font-mono font-bold uppercase border border-white/10 bg-white/5 py-1.5 px-2.5 rounded-xl transition hover:bg-white/10 select-none cursor-pointer">
+                        Switch Identity
+                    </button>
+                </div>
+
+                <!-- Cool abstract floating geometry background -->
+                <div class="absolute inset-x-0 top-1/4 h-32 bg-[#2a9d8f]/10 filter blur-3xl rounded-full"></div>
+                <div class="absolute inset-x-0 bottom-1/4 h-32 bg-[#e76f51]/10 filter blur-3xl rounded-full"></div>
+
+                <div class="relative z-40 space-y-6 my-auto max-w-sm w-full mx-auto">
+                    <div class="space-y-1">
+                        <span class="px-3 py-1 bg-[#2a9d8f]/20 text-[#2a9d8f] rounded-full text-xs font-bold font-mono tracking-widest uppercase">Matter.js Physics</span>
+                        <h1 class="text-6.5xl font-black tracking-tighter text-white leading-none">
+                            SLI<span class="text-[#e76f51]">C</span>ER
+                        </h1>
+                        <p class="text-slate-400 text-sm font-medium">Professional-grade 2D Rope-Cutting Puzzler</p>
+                    </div>
+
+                    <!-- Glowing center ball illustration -->
+                    <div class="w-20 h-20 mx-auto bg-gradient-to-br from-[#e9c46a] to-[#f4a261] rounded-full border-4 border-[#14262e] flex items-center justify-center shadow-[0_0_35px_rgba(233,196,106,0.35)] animate-pulse">
+                        <svg class="w-10 h-10 text-[#14262e] animate-bounce" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.656 48.656 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3M3 12a47.935 47.935 0 001.318 8.162m0 0a2.25 2.25 0 002.3 2.223 48.261 48.261 0 0011.08 0 2.25 2.25 0 002.3-2.223M4.318 20.162L1.5 17.5m2.818 2.662l2.818-2.662"/></svg>
+                    </div>
+
+                    <div class="flex flex-col gap-2.5 pt-2">
+                        <button id="btn-play-all" class="w-full py-4 bg-[#2a9d8f] hover:bg-emerald-500 text-[#14262e] font-extrabold text-lg rounded-xl shadow-lg saturate-125 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer transition select-none">
+                            PLAY GAME
+                        </button>
+                        <button id="btn-view-levels" class="w-full py-3 bg-white/5 hover:bg-white/10 text-[#f4a261] font-bold text-sm rounded-xl border border-white/10 active:scale-95 cursor-pointer transition select-none">
+                            LEVEL SELECTOR
+                        </button>
+                        <button id="btn-open-thumbnail" class="w-full py-3 bg-[#e9c46a]/10 hover:bg-[#e9c46a]/20 text-[#e9c46a] font-bold text-sm rounded-xl border border-[#e9c46a]/20 active:scale-95 cursor-pointer transition select-none flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4 text-[#e9c46a]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            DOWNLOAD THUMBNAIL
+                        </button>
+                    </div>
+                </div>
+
+                <div class="text-[10px] text-slate-500 font-mono leading-relaxed relative z-40">
+                    Swipe/drag to slice ropes. Guide the physics payload safely into the green warp portal vortex! Avoid static spikes.
+                </div>
+            </div>
+
+            <!-- Screen: Thumbnail Modal Overlay -->
+            <div id="screen-thumbnail" class="absolute inset-0 bg-[#14262e]/98 flex flex-col items-center justify-center p-6 text-center z-50 transition duration-300 hidden">
+                <div class="absolute inset-x-0 top-1/4 h-32 bg-[#e9c46a]/10 filter blur-3xl rounded-full"></div>
+                <div class="relative z-50 space-y-4 max-w-sm w-full bg-[#1d353e]/95 border border-[#e9c46a]/20 p-6 rounded-2xl shadow-2xl backdrop-blur-md">
+                    <div class="space-y-1">
+                        <span class="px-2.5 py-0.5 bg-[#e9c46a]/20 text-[#e9c46a] rounded-full text-[10px] font-bold font-mono tracking-widest uppercase inline-block">GAME ASSET EXPORT</span>
+                        <h2 class="text-2xl font-black text-white leading-none">
+                            GAME THUMBNAIL
+                        </h2>
+                        <p class="text-slate-400 text-[11px] leading-tight">High-resolution cover art for Slicer</p>
+                    </div>
+
+                    <!-- Interactive Image Preview Frame -->
+                    <div class="relative aspect-[3/2] w-full rounded-xl overflow-hidden border border-white/10 shadow-lg bg-[#14262e] group">
+                        <img src="assets/preview.jpg" alt="Game Thumbnail" class="w-full h-full object-cover select-none">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent flex items-end justify-center pb-2 opacity-100 transition">
+                            <span class="text-[9px] font-mono text-[#e9c46a] tracking-wider uppercase font-bold bg-[#14262e]/80 px-2.5 py-1 rounded-lg border border-white/5 shadow-md">Resolution: 1024x1024 HD</span>
+                        </div>
+                    </div>
+
+                    <!-- Instructions / Info -->
+                    <p class="text-[11px] text-slate-400 leading-normal font-medium">
+                        Beautiful custom art & standalone offline code for Slicer. Download direct packages securely below.
+                    </p>
+
+                    <!-- Iframe detection notice -->
+                    <div id="iframe-download-notice" class="hidden bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-3 text-[11px] text-[#e9c46a] text-left space-y-1">
+                        <div class="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[10px]">
+                            <svg class="w-3.5 h-3.5 text-[#e9c46a]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            Preview Frame Active
+                        </div>
+                        <p class="leading-relaxed text-slate-300">
+                            Web browsers block direct file downloads inside sandbox preview frames. To download successfully:
+                        </p>
+                        <p class="leading-relaxed font-bold text-white">
+                            1. Open the App in a New Tab (top right button in AI Studio) and click download.
+                        </p>
+                        <p class="leading-relaxed text-slate-300">
+                            Or, copy the direct download link below:
+                        </p>
+                        <div class="flex gap-1.5 mt-2">
+                            <input id="direct-zip-url-input" type="text" readonly class="flex-grow bg-black/40 border border-white/10 rounded px-2 py-1.5 font-mono text-[9px] text-slate-300 focus:outline-none select-all">
+                            <button id="btn-copy-zip-url" class="px-2.5 py-1.5 bg-[#e9c46a] text-[#14262e] font-extrabold text-[9px] rounded font-mono hover:bg-yellow-400 cursor-pointer active:scale-95 transition whitespace-nowrap">
+                                COPY LINK
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Control Buttons -->
+                    <div class="flex flex-col gap-2 pt-1 font-sans">
+                        <button id="btn-download-game-zip" class="w-full py-3 bg-[#e9c46a] hover:bg-yellow-400 text-[#14262e] font-extrabold text-xs tracking-wider uppercase font-mono rounded-xl shadow-md cursor-pointer transition select-none flex items-center justify-center gap-2">
+                            <svg class="w-4.5 h-4.5 text-[#14262e]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15V3m0 12l-4-4m4 4l4-4M4 19h16"/></svg>
+                            DOWNLOAD GAME ZIP
+                        </button>
+
+                        <button id="btn-download-thumbnail-action" class="w-full py-2 bg-white/5 hover:bg-white/10 text-[#e9c46a] font-bold text-xs tracking-wider uppercase font-mono rounded-xl border border-[#e9c46a]/30 cursor-pointer transition select-none flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4 text-[#e9c46a]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            DOWNLOAD THUMBNAIL
+                        </button>
+                        
+                        <button id="btn-close-thumbnail" class="w-full py-2 bg-white/5 hover:bg-white/10 text-slate-300 font-bold text-xs tracking-wider uppercase font-mono rounded-xl border border-white/10 cursor-pointer transition select-none">
+                            BACK TO MENU
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen: Level Select Overlay -->
+            <div id="screen-levels" class="absolute inset-0 bg-[#14262e]/98 flex flex-col justify-between p-5 z-35 transition hidden overflow-y-auto">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                        <span id="back-to-menu" class="p-1 px-3 bg-white/5 border border-white/10 hover:bg-white/10 rounded-lg text-[10px] font-mono text-[#2a9d8f] font-bold cursor-pointer uppercase">← BACK TO LOBBY</span>
+                    </div>
+                    <h2 class="text-2xl font-black text-white tracking-tight pt-1 leading-none">Select A Level</h2>
+                    <p class="text-slate-400 text-[11px] leading-tight">Master both master handcrafted levels & procedural infinite trials.</p>
+                </div>
+
+                <!-- Grid -->
+                <div class="grid grid-cols-5 gap-2 max-w-sm mx-auto my-3" id="level-selection-grid">
+                    <!-- Javascript populates this with buttons -->
+                </div>
+
+                <div class="space-y-2 w-full max-w-sm mx-auto">
+                    <button id="btn-load-more" class="w-full py-2 bg-[#2a9d8f]/10 hover:bg-[#2a9d8f]/20 border border-[#2a9d8f]/30 text-[#2a9d8f] text-[10px] font-mono tracking-widest uppercase font-bold rounded-xl transition cursor-pointer select-none">
+                        + EXTEND GRID LEVEL (LOAD 25 MORE)
+                    </button>
+                    <div class="text-center text-[11px] text-slate-400 font-mono">
+                        Stars earned: <span id="lobby-star-count" class="text-[#e9c46a] font-bold">0</span> ★
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Panel: Win Screen -->
+            <div id="panel-win" class="absolute inset-0 bg-[#14262e]/90 flex flex-col items-center justify-center p-6 text-center z-40 transition duration-300 hidden">
+                <div class="bg-[#1d353e] border border-white/10 p-8 rounded-2xl max-w-xs w-full shadow-2xl relative space-y-5 flex flex-col items-center scale-95 transition-transform duration-300">
+                    <div class="w-16 h-16 bg-[#2a9d8f]/20 border-2 border-[#2a9d8f] rounded-full flex items-center justify-center animate-bounce text-[#2a9d8f]">
+                        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                    </div>
+
+                    <div class="space-y-1 text-center w-full">
+                        <span class="text-xs text-[#2a9d8f] font-mono tracking-widest font-extrabold uppercase">SUCCESS</span>
+                        <h2 class="text-2xl font-black text-white">STAGE COMPLETED!</h2>
+                        <p class="text-slate-400 text-xs leading-relaxed" id="win-feedback">Amazing! All ropes cut cleanly.</p>
+                    </div>
+
+                    <!-- Stars rating decoration -->
+                    <div class="flex justify-center gap-2 py-2">
+                        <svg id="star-1" class="w-10 h-10 text-[#e9c46a]" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                        <svg id="star-2" class="w-10 h-10 text-[#e9c46a]" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                        <svg id="star-3" class="w-10 h-10 text-[#e9c46a]" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    </div>
+
+                    <!-- Level Score Breakdown description -->
+                    <div class="text-[11px] font-mono text-slate-400 py-1.5 border-t border-b border-white/10 w-full flex justify-between">
+                        <span>CUTS USED: <strong id="score-cuts-val" class="text-white">--</strong></span>
+                        <span>TARGET: <strong id="score-limit-val" class="text-[#2a9d8f]">--</strong></span>
+                    </div>
+
+                    <div class="flex gap-2.5 w-full pt-1">
+                        <button id="btn-replay-win" class="flex-1 py-3 bg-white/5 hover:bg-white/10 text-white text-sm font-bold rounded-xl border border-white/10 cursor-pointer transition">
+                            REPLAY
+                        </button>
+                        <button id="btn-next-level" class="flex-1 py-3 bg-[#2a9d8f] hover:bg-emerald-500 text-[#14262e] text-sm font-extrabold rounded-xl shadow-md cursor-pointer transition">
+                            NEXT STAGE
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Panel: Fail Screen -->
+            <div id="panel-fail" class="absolute inset-0 bg-[#14262e]/90 flex flex-col items-center justify-center p-6 text-center z-40 transition duration-300 hidden">
+                <div class="bg-[#1d353e] border border-white/10 p-8 rounded-2xl max-w-xs w-full shadow-2xl relative space-y-5 flex flex-col items-center scale-95 transition-transform duration-300">
+                    <div class="w-16 h-16 bg-[#e76f51]/20 border-2 border-[#e76f51] rounded-full flex items-center justify-center text-[#e76f51]">
+                        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+                    </div>
+
+                    <div class="space-y-1 text-center w-full">
+                        <span class="text-xs text-[#e76f51] font-mono tracking-widest font-extrabold uppercase">TRY AGAIN</span>
+                        <h2 class="text-2xl font-black text-white">STUCK IN FLUID!</h2>
+                        <p class="text-slate-400 text-xs leading-relaxed" id="fail-feedback">Oops! The target ball was lost or destroyed.</p>
+                    </div>
+
+                    <div class="flex gap-2.5 w-full pt-1">
+                        <button id="btn-menu-fail" class="flex-grow py-3 bg-white/5 hover:bg-white/10 text-white text-sm font-bold rounded-xl border border-white/10 cursor-pointer transition">
+                            MENU
+                        </button>
+                        <button id="btn-replay-fail" class="flex-grow py-3 bg-[#e76f51] hover:bg-rose-500 text-white text-sm font-extrabold rounded-xl shadow-md cursor-pointer transition">
+                            RESTART
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Custom footer element -->
+        <span class="text-[10px] text-slate-500 font-mono tracking-wider select-none pointer-events-none mt-1">2D PHYSICS ENGINE PORTABLE PLAYGROUND</span>
+
+    </div>
+
+    <!-- MAIN GAME PHYSICS & AUDIO ENGINE SCRIPT -->
+    <script>
+        // Set up custom sound effects using Web Audio API synthesis
+        let audioEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSnip() {
+            if (!audioEnabled) return;
+            initAudio();
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(700, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.08);
+
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.08);
+            } catch(e) {}
+        }
+
+        function playSuccessMelody() {
+            if (!audioEnabled) return;
+            initAudio();
+            try {
+                const now = audioCtx.currentTime;
+                // Elegant synthesizer arpeggio C-major
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    
+                    gain.gain.setValueAtTime(0.08, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.35);
+
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.35);
+                });
+            } catch(e) {}
+        }
+
+        function playFailBuzz() {
+            if (!audioEnabled) return;
+            initAudio();
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(90, audioCtx.currentTime + 0.25);
+
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.25);
+            } catch(e) {}
+        }
+
+        function playBumperThud() {
+            if (!audioEnabled) return;
+            initAudio();
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(240, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(60, audioCtx.currentTime + 0.12);
+
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.12);
+            } catch(e) {}
+        }
+
+        function playStarCollectSound() {
+            if (!audioEnabled) return;
+            initAudio();
+            try {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, now);
+                osc.frequency.exponentialRampToValueAtTime(1760, now + 0.15);
+
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+                osc.start();
+                osc.stop(now + 0.18);
+            } catch(e) {}
+        }
+
+        // --- GAME MECHANICS AND PHYSCIS SETUP ---
+        const GAME_WIDTH = 600;
+        const GAME_HEIGHT = 800;
+
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Matter.js Module references
+        const Engine = Matter.Engine,
+              World = Matter.World,
+              Bodies = Matter.Bodies,
+              Body = Matter.Body,
+              Constraint = Matter.Constraint,
+              Composite = Matter.Composite,
+              Events = Matter.Events;
+
+        let engine;
+        let world;
+        
+        let gameState = 'menu'; // menu, playing, won, failed, levels
+        let currentLevelIndex = 0;
+        let cutsCount = 0;
+
+        // Custom Lists to hold entities manually
+        let targetBall = null;
+        let ropes = []; // stores { bodies: [], constraints: [] }
+        let obstacles = []; // static objects
+        let bumpers = []; // custom bouncing circles/pegs
+        let goalZone = { x: 300, y: 700, r: 40 };
+        let spikes = []; // custom lethal regions
+        let kineticPivots = []; // objects like see-saws or spinning wheels
+        let activeBumperAnim = null; // for visual bumper collision scale feedback
+        
+        // Custom Particle class and array
+        let particles = [];
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 8;
+                this.vy = (Math.random() - 0.5) * 8 - 2.5; 
+                this.radius = Math.random() * 4 + 2;
+                this.color = color;
+                this.alpha = 1.0;
+                this.decay = Math.random() * 0.02 + 0.015;
+                this.gravity = 0.15;
+                this.angle = Math.random() * Math.PI * 2;
+                this.spin = Math.random() * 0.1 - 0.05;
+                this.isGeometric = Math.random() > 0.4;
+            }
+            update() {
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.angle += this.spin;
+                this.alpha -= this.decay;
+            }
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.fillStyle = this.color;
+                if (!this.isGeometric) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    const d = this.radius * 2;
+                    ctx.fillRect(-d/2, -d/2, d, d);
+                }
+                ctx.restore();
+            }
+        }
+
+        // Swipe line tracking
+        let isSwiping = false;
+        let swipePath = []; // coordinates {x, y, age}
+
+        // --- MULTI-USER PROFILE & INFINITE PROGRESSION ENGINE ---
+        let activeProfileName = "Guest";
+        let activeProfileStars = {};
+        let activeProfileLastPlayedIndex = 0;
+        let levelStars = {}; // active stars mapping
+        let activeStarsInLevel = []; // dynamic star instances in currently active level
+        let levelPlayTicks = 0; // tracks game play ticks for stable/movement transitions
+        let visibleLevelsCount = 20; // number of levels shown initially in lobby (can be extended indefinitely!)
+
+        function loadAllProfiles() {
+            try {
+                return JSON.parse(localStorage.getItem('slicer_profiles') || '{}');
+            } catch(e) {
+                return {};
+            }
+        }
+
+        function saveAllProfiles(profiles) {
+            localStorage.setItem('slicer_profiles', JSON.stringify(profiles));
+        }
+
+        function handleProfileLogin(username, pinCode) {
+            username = username.trim();
+            if (!username) {
+                return { success: false, msg: "Please specify a pilot name." };
+            }
+            if (username.toLowerCase() === "guest") {
+                activeProfileName = "Guest";
+                try {
+                    activeProfileStars = JSON.parse(localStorage.getItem('slicer_profile_Guest_stars') || '{}');
+                } catch(e) {
+                    activeProfileStars = {};
+                }
+                activeProfileLastPlayedIndex = parseInt(localStorage.getItem('slicer_profile_Guest_last_index') || '0', 10);
+                levelStars = activeProfileStars;
+                saveActiveProfile();
+                return { success: true };
+            }
+
+            const profiles = loadAllProfiles();
+            if (profiles[username]) {
+                const p = profiles[username];
+                if (p.pin && p.pin !== pinCode) {
+                    return { success: false, msg: "Authentication Failed: Incorrect profile PIN." };
+                }
+                // Logged in
+                activeProfileName = username;
+                activeProfileStars = p.stars || {};
+                activeProfileLastPlayedIndex = p.lastPlayedIndex || 0;
+            } else {
+                // Register new name
+                profiles[username] = {
+                    pin: pinCode || "",
+                    stars: {},
+                    lastPlayedIndex: 0
+                };
+                saveAllProfiles(profiles);
+                activeProfileName = username;
+                activeProfileStars = {};
+                activeProfileLastPlayedIndex = 0;
+            }
+
+            levelStars = activeProfileStars;
+            saveActiveProfile();
+            return { success: true };
+        }
+
+        function saveActiveProfile() {
+            localStorage.setItem('slicer_active_username', activeProfileName);
+            if (activeProfileName === "Guest") {
+                localStorage.setItem('slicer_profile_Guest_stars', JSON.stringify(activeProfileStars));
+                localStorage.setItem('slicer_profile_Guest_last_index', activeProfileLastPlayedIndex.toString());
+            } else {
+                const profiles = loadAllProfiles();
+                if (profiles[activeProfileName]) {
+                    profiles[activeProfileName].stars = activeProfileStars;
+                    profiles[activeProfileName].lastPlayedIndex = activeProfileLastPlayedIndex;
+                    saveAllProfiles(profiles);
+                }
+            }
+        }
+
+        function updateMenuProfileBadge() {
+            document.getElementById('current-pilot-badge').textContent = activeProfileName;
+        }
+
+        // PROCEDURAL INFINITE LEVEL GENERATOR
+        function generateProceduralLevel(index) {
+            let seed = index * 41 + 13;
+            function pseudoRand() {
+                const s = Math.sin(seed++) * 10000;
+                return s - Math.floor(s);
+            }
+
+            const ballX = 140 + Math.floor(pseudoRand() * 320); // 140 to 460
+            const ballY = 160 + Math.floor(pseudoRand() * 140); // 160 to 300
+
+            const goalX = 140 + Math.floor(pseudoRand() * 320); // 140 to 460
+            const goalY = 690 + Math.floor(pseudoRand() * 50);  // 690 to 740
+
+            const numRopes = 1 + (index % 3); // 1 to 3 ropes
+            const ropes = [];
+
+            for (let r = 0; r < numRopes; r++) {
+                let anchorX = ballX + (r - (numRopes - 1) / 2) * 110 + (pseudoRand() * 50 - 25);
+                anchorX = Math.max(70, Math.min(530, anchorX));
+                
+                let anchorY = 70 + Math.floor(pseudoRand() * 90);
+                let targetLen = Math.hypot(ballX - anchorX, ballY - anchorY) + 12;
+                targetLen = Math.max(90, Math.min(290, targetLen));
+
+                ropes.push({
+                    anchor: { x: Math.round(anchorX), y: Math.round(anchorY) },
+                    length: Math.round(targetLen),
+                    segments: Math.max(4, Math.floor(targetLen / 26))
+                });
+            }
+
+            const shapes = [];
+            const bumpers = [];
+            const spikes = [];
+
+            // Add sliding platforms
+            if (pseudoRand() > 0.45) {
+                const shapeX = 160 + Math.floor(pseudoRand() * 280);
+                const shapeY = 400 + Math.floor(pseudoRand() * 150);
+                const isSlantRight = (pseudoRand() > 0.5);
+                shapes.push({
+                    type: 'rect',
+                    x: shapeX,
+                    y: shapeY,
+                    w: 120 + Math.floor(pseudoRand() * 130),
+                    h: 18,
+                    angle: Number((isSlantRight ? 0.16 : -0.16).toFixed(2)),
+                    isStatic: true,
+                    fill: '#264653'
+                });
+            }
+
+            // High energy bumpers
+            if (pseudoRand() > 0.4) {
+                const bpx = 150 + Math.floor(pseudoRand() * 300);
+                const bpy = 360 + Math.floor(pseudoRand() * 160);
+                bumpers.push({
+                    x: bpx,
+                    y: bpy,
+                    r: 16 + Math.floor(pseudoRand() * 10),
+                    restitution: 1.3
+                });
+            }
+
+            // Spike traps below
+            if (index > 12 && pseudoRand() > 0.5) {
+                const spkX = 160 + Math.floor(pseudoRand() * 280);
+                const spkY = 760;
+                spikes.push({
+                    type: 'rect',
+                    x: spkX,
+                    y: spkY,
+                    w: 140 + Math.floor(pseudoRand() * 140),
+                    h: 22,
+                    label: 'spike-pit'
+                });
+            }
+
+            // Motorized propeller rotor
+            const hasRotor = (index % 5 === 0);
+
+            // Let's place 3 stars dynamically in paths
+            const stars = [];
+            // Star 1: near ball
+            stars.push({
+                x: Math.round(ballX + (pseudoRand() * 100 - 50)),
+                y: Math.round(ballY + 80 + pseudoRand() * 60)
+            });
+            // Star 2: center area
+            stars.push({
+                x: Math.round(200 + pseudoRand() * 200),
+                y: Math.round(410 + pseudoRand() * 100)
+            });
+            // Star 3: near goal
+            stars.push({
+                x: Math.round(goalX + (pseudoRand() * 80 - 40)),
+                y: Math.round(goalY - 80 - pseudoRand() * 40)
+            });
+
+            // Ensure coordinates are clamped in game width/height boundaries
+            stars.forEach(s => {
+                s.x = Math.max(50, Math.min(GAME_WIDTH - 50, s.x));
+                s.y = Math.max(100, Math.min(GAME_HEIGHT - 100, s.y));
+            });
+
+            return {
+                name: `Infinite Grid #${index + 1}`,
+                hint: `Stage #${index + 1}: Procedural physics simulation layout. Utilize momentum!`,
+                targetCuts: Math.max(1, numRopes),
+                ball: { x: ballX, y: ballY, r: 24, density: 0.005 },
+                goal: { x: goalX, y: goalY, r: 35 },
+                ropes: ropes,
+                stars: stars,
+                shapes: shapes,
+                bumpers: bumpers,
+                spikes: spikes,
+                customInitializer: hasRotor ? function(worldContainer) {
+                    const rX = 300;
+                    const rY = 430 + Math.floor(pseudoRand() * 100);
+                    const rotorBody = Bodies.rectangle(rX, rY, 210, 16, {
+                        density: 0.012,
+                        friction: 0.1,
+                        label: 'rotor'
+                    });
+                    const pin = Constraint.create({
+                        pointA: { x: rX, y: rY },
+                        bodyB: rotorBody,
+                        stiffness: 1.0,
+                        length: 0
+                    });
+                    Composite.add(world, [rotorBody, pin]);
+                    kineticPivots.push(rotorBody);
+                    
+                    const rotVel = 0.02 + (pseudoRand() * 0.02);
+                    Events.on(engine, 'beforeUpdate', function() {
+                        Body.setAngularVelocity(rotorBody, rotVel);
+                    });
+                } : undefined
+            };
+        }
+
+        function getLevelDefinition(index) {
+            if (index < levelDefinitions.length) {
+                return levelDefinitions[index];
+            }
+            return generateProceduralLevel(index);
+        }
+
+        // DECLARATIVE 10-LEVEL DEFINITIONS LIST
+        const levelDefinitions = [
+            {
+                name: "The Pendulum Basics",
+                hint: "Drop the orb straight into the green portal!",
+                targetCuts: 1,
+                ball: { x: 300, y: 250, r: 24, density: 0.005 },
+                goal: { x: 300, y: 700, r: 35 },
+                ropes: [
+                    { anchor: { x: 300, y: 100 }, length: 150, segments: 6 }
+                ],
+                stars: [
+                    { x: 300, y: 440 },
+                    { x: 300, y: 530 },
+                    { x: 300, y: 620 }
+                ],
+                shapes: [],
+                bumpers: [],
+                spikes: []
+            },
+            {
+                name: "Tension Split Symmetrical",
+                hint: "Cut either diagonal rope to swing the ball, then release it!",
+                targetCuts: 2,
+                ball: { x: 300, y: 320, r: 24, density: 0.005 },
+                goal: { x: 300, y: 720, r: 35 },
+                ropes: [
+                    { anchor: { x: 180, y: 140 }, length: 216, segments: 8 },
+                    { anchor: { x: 420, y: 140 }, length: 216, segments: 8 }
+                ],
+                stars: [
+                    { x: 230, y: 380 },
+                    { x: 370, y: 380 },
+                    { x: 300, y: 620 }
+                ],
+                shapes: [
+                    // Triangle wedge obstacle directly underneath
+                    { type: 'poly', vertices: [{ x: 260, y: 530 }, { x: 340, y: 530 }, { x: 300, y: 480 }], isStatic: true, fill: '#264653' }
+                ],
+                bumpers: [],
+                spikes: []
+            },
+            {
+                name: "Bouncy Spring Drop",
+                hint: "Slicing launches the orb off the high-energy rubber bumper!",
+                targetCuts: 1,
+                ball: { x: 160, y: 200, r: 24, density: 0.005 },
+                goal: { x: 460, y: 690, r: 35 },
+                ropes: [
+                    { anchor: { x: 160, y: 80 }, length: 120, segments: 5 }
+                ],
+                stars: [
+                    { x: 160, y: 350 },
+                    { x: 300, y: 410 },
+                    { x: 400, y: 500 }
+                ],
+                shapes: [
+                    { type: 'rect', x: 450, y: 420, w: 250, h: 20, angle: -0.4, isStatic: true, fill: '#264653' }
+                ],
+                bumpers: [
+                    { x: 160, y: 460, r: 45, restitution: 1.45, label: "launcher" }
+                ],
+                spikes: []
+            },
+            {
+                name: "Timing Swing Launch",
+                hint: "Wait until the maximum swing angle to clear the tall center wall!",
+                targetCuts: 2,
+                ball: { x: 180, y: 240, r: 22, density: 0.005 },
+                goal: { x: 480, y: 700, r: 35 },
+                ropes: [
+                    // Holds the swing vertical
+                    { anchor: { x: 300, y: 120 }, length: 220, segments: 10 },
+                    // Pulls it slightly left initially so it swings when cut
+                    { anchor: { x: 100, y: 240 }, length: 100, segments: 4 }
+                ],
+                stars: [
+                    { x: 140, y: 360 },
+                    { x: 340, y: 320 },
+                    { x: 480, y: 540 }
+                ],
+                shapes: [
+                    { type: 'rect', x: 340, y: 520, w: 40, h: 220, angle: 0, isStatic: true, fill: '#264653' }
+                ],
+                bumpers: [],
+                spikes: []
+            },
+            {
+                name: "Hazardous Spike Trap",
+                hint: "Drop the orb straight down the narrow center gate!",
+                targetCuts: 3,
+                ball: { x: 300, y: 220, r: 24, density: 0.005 },
+                goal: { x: 300, y: 720, r: 35 },
+                ropes: [
+                    { anchor: { x: 300, y: 70 }, length: 150, segments: 5 },
+                    { anchor: { x: 160, y: 120 }, length: 172, segments: 7 },
+                    { anchor: { x: 440, y: 120 }, length: 172, segments: 7 }
+                ],
+                stars: [
+                    { x: 300, y: 370 },
+                    { x: 300, y: 480 },
+                    { x: 300, y: 620 }
+                ],
+                shapes: [],
+                bumpers: [],
+                spikes: [
+                    // Spikes line the sides at bottom chute
+                    { type: 'rect', x: 130, y: 550, w: 180, h: 40, label: "spike-left" },
+                    { type: 'rect', x: 470, y: 550, w: 180, h: 40, label: "spike-right" }
+                ]
+            },
+            {
+                name: "See-Saw Catapult Pivot",
+                hint: "Drop the heavy boulder onto the lever to launch your target ball!",
+                targetCuts: 2,
+                // Target is actually placed on the see-saw
+                ball: { x: 120, y: 200, r: 22, density: 0.003 }, // lighter target
+                goal: { x: 480, y: 350, r: 35 },
+                ropes: [
+                    // Holds target safely from slipping initially
+                    { anchor: { x: 125, y: 100 }, length: 100, segments: 4 }
+                ],
+                stars: [
+                    { x: 120, y: 450 },
+                    { x: 280, y: 480 },
+                    { x: 400, y: 300 }
+                ],
+                shapes: [],
+                bumpers: [],
+                spikes: [],
+                customInitializer: function(worldContainer) {
+                    // 1. Create a heavy physical payload hanging at top right
+                    const heavyBoulder = Bodies.circle(440, 150, 36, {
+                        collisionFilter: { group: -1 },
+                        density: 0.05, // super heavy!
+                        frictionAir: 0.01,
+                        render: { fillStyle: '#e76f51' }
+                    });
+                    
+                    // Anchor for boulder
+                    const boulderRope = createRope(worldContainer, { x: 440, y: 60 }, heavyBoulder, 90, 5);
+                    ropes.push(boulderRope);
+                    Composite.add(world, heavyBoulder);
+ 
+                    // 2. Create the pivoted See-saw plank
+                    const pivotX = 260;
+                    const pivotY = 560;
+                    const plank = Bodies.rectangle(pivotX, pivotY, 380, 20, {
+                        density: 0.008,
+                        friction: 0.1,
+                        label: 'see-saw'
+                    });
+                    
+                    // Connect dynamic plank center to world via pivot constraint
+                    const pin = Constraint.create({
+                        pointA: { x: pivotX, y: pivotY },
+                        bodyB: plank,
+                        pointB: { x: 0, y: 0 },
+                        stiffness: 1.0,
+                        length: 0
+                    });
+ 
+                    Composite.add(world, [plank, pin]);
+                    kineticPivots.push(plank);
+ 
+                    // Add a tiny cup shelf on left edge to hold target ball
+                    const shelfLeft = Bodies.rectangle(90, 530, 60, 15, { isStatic: true, fill: '#264653' });
+                    Composite.add(world, shelfLeft);
+                    obstacles.push(shelfLeft);
+                }
+            },
+            {
+                name: "Bouncing Pachinko Pegs",
+                hint: "Bounce clean off the golden peg cluster into the vessel!",
+                targetCuts: 1,
+                ball: { x: 290, y: 150, r: 22, density: 0.005 },
+                goal: { x: 300, y: 720, r: 35 },
+                ropes: [
+                    { anchor: { x: 290, y: 60 }, length: 90, segments: 4 }
+                ],
+                stars: [
+                    { x: 300, y: 280 },
+                    { x: 220, y: 530 },
+                    { x: 380, y: 530 }
+                ],
+                shapes: [
+                    { type: 'rect', x: 150, y: 600, w: 180, h: 20, angle: 0.45, isStatic: true, fill: '#264653' },
+                    { type: 'rect', x: 450, y: 600, w: 180, h: 20, angle: -0.45, isStatic: true, fill: '#264653' }
+                ],
+                bumpers: [
+                    { x: 300, y: 380, r: 30, restitution: 1.4 },
+                    { x: 200, y: 460, r: 20, restitution: 1.35 },
+                    { x: 400, y: 460, r: 20, restitution: 1.35 }
+                ],
+                spikes: []
+            },
+            {
+                name: "The Rolling Chute Zig-Zag",
+                hint: "Avoid the spiked pits on each roll. Time the slice speed!",
+                targetCuts: 1,
+                ball: { x: 120, y: 180, r: 22, density: 0.005 },
+                goal: { x: 420, y: 720, r: 35 },
+                ropes: [
+                    { anchor: { x: 120, y: 80 }, length: 100, segments: 4 }
+                ],
+                stars: [
+                    { x: 240, y: 240 },
+                    { x: 310, y: 400 },
+                    { x: 280, y: 560 }
+                ],
+                shapes: [
+                    // 3 nested slanting rolling platforms to properly guide to goals
+                    { type: 'rect', x: 220, y: 300, w: 300, h: 20, angle: 0.18, isStatic: true, fill: '#264653' },
+                    { type: 'rect', x: 380, y: 460, w: 300, h: 20, angle: -0.18, isStatic: true, fill: '#264653' },
+                    { type: 'rect', x: 220, y: 620, w: 300, h: 20, angle: 0.18, isStatic: true, fill: '#264653' }
+                ],
+                bumpers: [
+                    { x: 400, y: 260, r: 18, restitution: 1.25 }
+                ],
+                spikes: [
+                    { type: 'rect', x: 100, y: 770, w: 180, h: 30, label: "spike-pit" }
+                ]
+            },
+            {
+                name: "Kinetic Momentum Transfer",
+                hint: "Swing the heavy pendulum to strike the target ball across the stage!",
+                targetCuts: 1,
+                // Target sits perfectly on a stable shelf table
+                ball: { x: 370, y: 430, r: 20, density: 0.005 }, 
+                goal: { x: 520, y: 710, r: 35 },
+                ropes: [], // Target rests freely, launched by kinetics
+                stars: [
+                    { x: 220, y: 380 },
+                    { x: 440, y: 440 },
+                    { x: 480, y: 600 }
+                ],
+                shapes: [
+                    { type: 'rect', x: 370, y: 460, w: 90, h: 15, isStatic: true, fill: '#264653' },
+                    { type: 'rect', x: 390, y: 580, w: 15, h: 220, isStatic: true, fill: '#264653' }
+                ],
+                bumpers: [],
+                spikes: [
+                    { type: 'rect', x: 180, y: 770, w: 240, h: 30 }
+                ],
+                customInitializer: function(worldContainer) {
+                    // Create heavy steel hammer swings from pullback tension
+                    const hammer = Bodies.circle(130, 410, 32, {
+                        collisionFilter: { group: -1 },
+                        density: 0.05,
+                        frictionAir: 0.005,
+                        render: { fillStyle: '#e76f51' }
+                    });
+                    Composite.add(world, hammer);
+ 
+                    // Main pivot suspension
+                    const mainRope = createRope(worldContainer, { x: 260, y: 200 }, hammer, 245, 8);
+                    ropes.push(mainRope);
+ 
+                    // High-potential pullback tension cord
+                    const pullRope = createRope(worldContainer, { x: 45, y: 280 }, hammer, 155, 6);
+                    ropes.push(pullRope);
+                }
+            },
+            {
+                name: "Motorized Rotor Obstacle",
+                hint: "Wait for the motorized propeller rotor to make a gap, then drop!",
+                targetCuts: 1,
+                ball: { x: 220, y: 180, r: 24, density: 0.005 },
+                goal: { x: 220, y: 720, r: 35 },
+                ropes: [
+                    { anchor: { x: 220, y: 80 }, length: 100, segments: 4 }
+                ],
+                stars: [
+                    { x: 220, y: 350 },
+                    { x: 300, y: 530 },
+                    { x: 300, y: 670 }
+                ],
+                shapes: [
+                    // Double-tier rolling slides bypassing structural center hub
+                    { type: 'rect', x: 200, y: 580, w: 240, h: 18, angle: 0.25, isStatic: true, fill: '#264653' },
+                    { type: 'rect', x: 400, y: 660, w: 240, h: 18, angle: -0.25, isStatic: true, fill: '#264653' }
+                ],
+                bumpers: [],
+                spikes: [],
+                customInitializer: function() {
+                    // Create rotating propeller
+                    const rotorX = 300;
+                    const rotorY = 420;
+                    
+                    const rotorBody = Bodies.rectangle(rotorX, rotorY, 340, 20, {
+                        density: 0.01,
+                        friction: 0.1,
+                        label: 'rotor'
+                    });
+ 
+                    // Pin it perfectly in center
+                    const pin = Constraint.create({
+                        pointA: { x: rotorX, y: rotorY },
+                        bodyB: rotorBody,
+                        pointB: { x: 0, y: 0 },
+                        stiffness: 1.0,
+                        length: 0
+                    });
+ 
+                    Composite.add(world, [rotorBody, pin]);
+                    kineticPivots.push(rotorBody);
+ 
+                    // Create event hook to rotate the propeller continuously
+                    Events.on(engine, 'beforeUpdate', function() {
+                        Body.setAngularVelocity(rotorBody, 0.035);
+                    });
+                }
+            }
+        ];
+
+        // --- GENERALIZED LEVEL PARSING & MATTER BUILD SYSTEM ---
+        function createRope(worldContainer, anchor, attachedBody, length, segments) {
+            const segmentLen = length / segments;
+            const ropeBodies = [];
+            const constraints = [];
+
+            // Add the links with premium physics parameters
+            for (let i = 0; i < segments; i++) {
+                const rx = anchor.x;
+                const ry = anchor.y + i * segmentLen;
+                const isStatic = (i === 0);
+
+                const body = Bodies.circle(rx, ry, 6, {
+                    // Set collision filter so rope segments do not collide with each other or the player body
+                    collisionFilter: { group: -1 },
+                    isStatic: isStatic,
+                    density: 0.005, // Calibrated with targetBall density for maximum solver numeric stability
+                    frictionAir: 0.015, // Smooth atmospheric air resistance
+                    label: "ropeSegment"
+                });
+
+                ropeBodies.push(body);
+                Composite.add(world, body);
+            }
+
+            // Connect links together with the specified constraints settings
+            for (let i = 0; i < segments - 1; i++) {
+                const bodyA = ropeBodies[i];
+                const bodyB = ropeBodies[i+1];
+                // Length set to a fixed value based on the initial distance between the two bodies
+                const dist = Math.hypot(bodyB.position.x - bodyA.position.x, bodyB.position.y - bodyA.position.y);
+                const con = Constraint.create({
+                    bodyA: bodyA,
+                    bodyB: bodyB,
+                    pointA: { x: 0, y: 0 },
+                    pointB: { x: 0, y: 0 },
+                    stiffness: 0.1, // Set stiffness to 0.1 for high flexibility but solid tracking
+                    damping: 0.05, // Damping set to 0.05
+                    length: dist
+                });
+                constraints.push(con);
+                Composite.add(world, con);
+            }
+
+            // Connect final link to target physical payload
+            const lastBody = ropeBodies[ropeBodies.length - 1];
+            // Length set to a fixed value based on the initial distance between the final rope link and target ball
+            const finalDist = Math.hypot(attachedBody.position.x - lastBody.position.x, attachedBody.position.y - lastBody.position.y);
+            const finalCon = Constraint.create({
+                bodyA: lastBody,
+                bodyB: attachedBody,
+                pointA: { x: 0, y: 0 },
+                pointB: { x: 0, y: 0 },
+                stiffness: 0.1, // Solid rope tension coupling with flexible response
+                damping: 0.05, // Damping set to 0.05
+                length: finalDist
+            });
+            constraints.push(finalCon);
+            Composite.add(world, finalCon);
+
+            return {
+                bodies: ropeBodies,
+                constraints: constraints,
+                anchor: { x: anchor.x, y: anchor.y }
+            };
+        }
+
+        function setupLevel(levelDef) {
+            // Clean up old worlds entirely
+            if (engine) {
+                World.clear(world);
+                Engine.clear(engine);
+            }
+
+            // Create new physics bounds and gravity with multi-pass solver iterations
+            engine = Engine.create();
+            engine.constraintIterations = 14; // Eliminates stretchy elastic gaps under extreme weight loads!
+            engine.positionIterations = 10; // High stability precision as requested
+            engine.velocityIterations = 10; // High stability precision as requested
+            world = engine.world;
+            world.gravity.y = 1.05; // Strong gravity for fast satisfying falling dynamics
+
+            // Reset manual arrays
+            ropes = [];
+            obstacles = [];
+            bumpers = [];
+            spikes = [];
+            kineticPivots = [];
+            particles = [];
+            cutsCount = 0;
+            levelPlayTicks = 0;
+            
+            // Populate activeStarsInLevel
+            activeStarsInLevel = [];
+            if (levelDef.stars) {
+                levelDef.stars.forEach(st => {
+                    activeStarsInLevel.push({
+                        x: st.x,
+                        y: st.y,
+                        r: 15,
+                        collected: false
+                    });
+                });
+            }
+
+            // Extract core details
+            const config = levelDef;
+            goalZone = { x: config.goal.x, y: config.goal.y, r: config.goal.r };
+
+            // 1. Setup the target ball with collisionFilter to avoid overlapping rope glitching
+            targetBall = Bodies.circle(config.ball.x, config.ball.y, config.ball.r, {
+                collisionFilter: { group: -1 },
+                density: config.ball.density,
+                frictionAir: 0.005,
+                restitution: 0.25,
+                label: "targetBall"
+            });
+            Composite.add(world, targetBall);
+
+            // 2. Setup standard shapes
+            if (config.shapes) {
+                config.shapes.forEach(sh => {
+                    let body;
+                    if (sh.type === 'rect') {
+                        body = Bodies.rectangle(sh.x, sh.y, sh.w, sh.h, {
+                            isStatic: sh.isStatic,
+                            angle: sh.angle || 0,
+                            render: { fillStyle: sh.fill }
+                        });
+                    } else if (sh.type === 'poly') {
+                        body = Body.create({
+                            position: { x: 0, y: 0 },
+                            vertices: sh.vertices,
+                            isStatic: sh.isStatic,
+                            render: { fillStyle: sh.fill }
+                        });
+                    }
+                    if (body) {
+                        Composite.add(world, body);
+                        obstacles.push(body);
+                    }
+                });
+            }
+
+            // 3. Setup elastic bumpers
+            if (config.bumpers) {
+                config.bumpers.forEach(bp => {
+                    const body = Bodies.circle(bp.x, bp.y, bp.r, {
+                        isStatic: true,
+                        restitution: bp.restitution || 1.3,
+                        label: bp.label || "bumper"
+                    });
+                    Composite.add(world, body);
+                    bumpers.push(body);
+                });
+            }
+
+            // 4. Setup lethal Spikes hazard plates
+            if (config.spikes) {
+                config.spikes.forEach(sp => {
+                    const body = Bodies.rectangle(sp.x, sp.y, sp.w, sp.h, {
+                        isStatic: true,
+                        label: sp.label || "spike"
+                    });
+                    Composite.add(world, body);
+                    spikes.push(body);
+                });
+            }
+
+            // 5. Setup ropes connected to our target ball
+            if (config.ropes) {
+                config.ropes.forEach(rp => {
+                    const rEntity = createRope(world, rp.anchor, targetBall, rp.length, rp.segments);
+                    ropes.push(rEntity);
+                });
+            }
+
+            // 6. Setup custom programmatic initializes (catapults, rotors, etc.)
+            if (config.customInitializer) {
+                config.customInitializer(world);
+            }
+
+            // Collides handler
+            Events.on(engine, 'collisionStart', function(event) {
+                const pairs = event.pairs;
+                for (let i = 0; i < pairs.length; i++) {
+                    const pair = pairs[i];
+                    
+                    // Ball hits static spikes -> FAIL
+                    const isBallSpike = (pair.bodyA === targetBall && spikes.includes(pair.bodyB)) ||
+                                        (pair.bodyB === targetBall && spikes.includes(pair.bodyA));
+                    if (isBallSpike) {
+                        triggerFailScreen("Spikes Hit! Keep clear of danger zones.");
+                    }
+
+                    // Ball hits a bumper -> trigger flash bounce particles and high-energy physics launch!
+                    let bumperHit = null;
+                    if (pair.bodyA === targetBall && bumpers.includes(pair.bodyB)) bumperHit = pair.bodyB;
+                    else if (pair.bodyB === targetBall && bumpers.includes(pair.bodyA)) bumperHit = pair.bodyA;
+                    
+                    if (bumperHit) {
+                        playBumperThud();
+                        activeBumperAnim = { id: bumperHit.id, scale: 1.35, frame: 8 };
+
+                        // Calculate exact exit launch vector from bumper center to ball center
+                        const dx = targetBall.position.x - bumperHit.position.x;
+                        const dy = targetBall.position.y - bumperHit.position.y;
+                        const dist = Math.hypot(dx, dy) || 1;
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+
+                        // Give it an instant high-velocity physical push away from the bumper!
+                        const jumpSpeed = 16.0; 
+                        Body.setVelocity(targetBall, {
+                            x: nx * jumpSpeed,
+                            y: ny * jumpSpeed
+                        });
+
+                        // Apply standard physical force to override any grounding constraints on the physics tick
+                        Body.applyForce(targetBall, targetBall.position, {
+                            x: nx * 0.08,
+                            y: ny * 0.08
+                        });
+
+                        // Spawn nice bright celebration sparks
+                        for (let k = 0; k < 18; k++) {
+                            particles.push(new Particle(targetBall.position.x, targetBall.position.y, '#e76f51'));
+                        }
+                    }
+                }
+            });
+
+            // Refresh UI bar stats
+            document.getElementById('level-title').textContent = `STAGE ${(currentLevelIndex + 1).toString().padStart(2, '0')}`;
+            document.getElementById('level-name').textContent = levelDef.name;
+            updateHudScore();
+        }
+
+        // --- INPUT SWIPE GESTURE HANDLER ---
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+            const clientY = e.clientY || (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+            
+            const scaleX = GAME_WIDTH / rect.width;
+            const scaleY = GAME_HEIGHT / rect.height;
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        function getConstraintPoints(con) {
+            let pA = { x: 0, y: 0 };
+            let pB = { x: 0, y: 0 };
+
+            if (con.bodyA) {
+                const angle = con.bodyA.angle || 0;
+                const cos = Math.cos(angle);
+                const sin = Math.sin(angle);
+                pA.x = con.bodyA.position.x + (con.pointA.x * cos - con.pointA.y * sin);
+                pA.y = con.bodyA.position.y + (con.pointA.x * sin + con.pointA.y * cos);
+            } else {
+                pA.x = con.pointA.x;
+                pA.y = con.pointA.y;
+            }
+
+            if (con.bodyB) {
+                const angle = con.bodyB.angle || 0;
+                const cos = Math.cos(angle);
+                const sin = Math.sin(angle);
+                pB.x = con.bodyB.position.x + (con.pointB.x * cos - con.pointB.y * sin);
+                pB.y = con.bodyB.position.y + (con.pointB.x * sin + con.pointB.y * cos);
+            } else {
+                pB.x = con.pointB.x;
+                pB.y = con.pointB.y;
+            }
+
+            return { pA, pB };
+        }
+
+        // Segment intersection test
+        function getLineIntersection(p0, p1, p2, p3) {
+            const s1_x = p1.x - p0.x;
+            const s1_y = p1.y - p0.y;
+            const s2_x = p3.x - p2.x;
+            const s2_y = p3.y - p2.y;
+
+            const denom = -s2_x * s1_y + s1_x * s2_y;
+            if (denom === 0) return null; // parallel
+
+            const s = (-s1_y * (p0.x - p2.x) + s1_x * (p0.y - p2.y)) / denom;
+            const t = ( s2_x * (p0.y - p2.y) - s2_y * (p0.x - p2.x)) / denom;
+
+            if (s >= 0 && s <= 1 && t >= 0 && t <= 1) {
+                return {
+                    x: p0.x + (t * s1_x),
+                    y: p0.y + (t * s1_y)
+                };
+            }
+            return null;
+        }
+
+        function pointToSegmentDistance(p, a, b) {
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const l2 = dx * dx + dy * dy;
+            if (l2 === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+            let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+        }
+
+        function handlePointerStart(e) {
+            if (gameState !== 'playing') return;
+            isSwiping = true;
+            swipePath = [];
+            const coords = getCanvasCoords(e);
+            swipePath.push({ x: coords.x, y: coords.y, age: 1.0 });
+        }
+
+        function handlePointerMove(e) {
+            if (gameState !== 'playing' || !isSwiping) return;
+            const coords = getCanvasCoords(e);
+            const currentPt = { x: coords.x, y: coords.y, age: 1.0 };
+            
+            if (swipePath.length > 0) {
+                const prevPt = swipePath[swipePath.length - 1];
+                
+                // Track cuts against individual constraints of active ropes for real chain splitting physics!
+                ropes.forEach(rp => {
+                    rp.constraints.forEach(con => {
+                        if (con.label === "cut") return;
+
+                        const pts = getConstraintPoints(con);
+                        const intersect = getLineIntersection(prevPt, currentPt, pts.pA, pts.pB);
+                        
+                        let cutConstraint = false;
+                        let cutX = 0;
+                        let cutY = 0;
+
+                        if (intersect) {
+                            cutConstraint = true;
+                            cutX = intersect.x;
+                            cutY = intersect.y;
+                        } else {
+                            // High precision proximity check on the constraint's midpoint
+                            const midPt = { x: (pts.pA.x + pts.pB.x) / 2, y: (pts.pA.y + pts.pB.y) / 2 };
+                            const dist = pointToSegmentDistance(midPt, prevPt, currentPt);
+                            if (dist < 18) { // Generous satisfying slice radius
+                                cutConstraint = true;
+                                cutX = midPt.x;
+                                cutY = midPt.y;
+                            }
+                        }
+
+                        if (cutConstraint) {
+                            // Sever only this specific link!
+                            con.label = "cut";
+                            World.remove(world, con);
+                            Composite.remove(world, con);
+
+                            // Trigger physics audio feedback
+                            playSnip();
+                            cutsCount++;
+                            updateHudScore();
+
+                            // Explode beautiful structural spark particles at precise cut coordinates
+                            for (let p = 0; p < 24; p++) {
+                                particles.push(new Particle(cutX, cutY, '#e76f51'));
+                            }
+                        }
+                    });
+                });
+            }
+
+            swipePath.push(currentPt);
+        }
+
+        function handlePointerEnd() {
+            isSwiping = false;
+        }
+
+        // --- RENDERING PIPELINE ---
+        function drawGridBackground() {
+            ctx.fillStyle = '#14262e';
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+            ctx.strokeStyle = '#1b323c';
+            ctx.lineWidth = 1;
+            const gridSz = 40;
+            for (let x = 0; x < GAME_WIDTH; x += gridSz) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, GAME_HEIGHT);
+                ctx.stroke();
+            }
+            for (let y = 0; y < GAME_HEIGHT; y += gridSz) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(GAME_WIDTH, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawShapePolygon(body, fillHex) {
+            const vertices = body.vertices;
+            ctx.beginPath();
+            ctx.moveTo(vertices[0].x, vertices[0].y);
+            for (let j = 1; j < vertices.length; j++) {
+                ctx.lineTo(vertices[j].x, vertices[j].y);
+            }
+            ctx.closePath();
+            
+            // Draw 3D vector under-bevel/shadow first
+            ctx.save();
+            ctx.translate(0, 5);
+            ctx.fillStyle = '#101419';
+            ctx.fill();
+            ctx.restore();
+
+            ctx.fillStyle = fillHex || '#264653';
+            ctx.fill();
+
+            ctx.strokeStyle = '#101419';
+            ctx.lineWidth = 4;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            // Nice industrial gloss inner-line decoration!
+            ctx.beginPath();
+            ctx.moveTo(vertices[0].x, vertices[0].y);
+            for (let j = 1; j < vertices.length; j++) {
+                ctx.lineTo(vertices[j].x, vertices[j].y);
+            }
+            ctx.closePath();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+
+        function drawCircularBumper(body) {
+            const r = body.circleRadius;
+            const { x, y } = body.position;
+
+            let scaleFactor = 1.0;
+            if (activeBumperAnim && activeBumperAnim.id === body.id) {
+                scaleFactor = activeBumperAnim.scale;
+            }
+
+            const renderR = r * scaleFactor;
+
+            // Bevel drop-shadow
+            ctx.beginPath();
+            ctx.arc(x, y + 4, renderR, 0, Math.PI * 2);
+            ctx.fillStyle = '#101419';
+            ctx.fill();
+
+            // Vector Fill
+            ctx.beginPath();
+            ctx.arc(x, y, renderR, 0, Math.PI * 2);
+            ctx.fillStyle = '#2a9d8f';
+            ctx.fill();
+
+            ctx.strokeStyle = '#101419';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Inner glowing target circle
+            ctx.beginPath();
+            ctx.arc(x, y, renderR * 0.5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.fill();
+        }
+
+        function drawSpikesPoly(body) {
+            const vertices = body.vertices;
+            // Draw regular red caution bar
+            ctx.beginPath();
+            ctx.moveTo(vertices[0].x, vertices[0].y);
+            for (let j = 1; j < vertices.length; j++) {
+                ctx.lineTo(vertices[j].x, vertices[j].y);
+            }
+            ctx.closePath();
+            ctx.fillStyle = '#e76f51';
+            ctx.fill();
+            ctx.strokeStyle = '#101419';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Draw sharp chevron teeth along the top edge of the hazard plate
+            const xLeft = Math.min(vertices[0].x, vertices[1].x, vertices[2].x, vertices[3].x);
+            const xRight = Math.max(vertices[0].x, vertices[1].x, vertices[2].x, vertices[3].x);
+            const yTop = Math.min(vertices[0].y, vertices[1].y, vertices[2].y, vertices[3].y);
+
+            const w = xRight - xLeft;
+            const spacing = 15;
+            const teeth = Math.floor(w / spacing);
+            const realSpacing = w / teeth;
+
+            ctx.fillStyle = '#e76f51';
+            ctx.strokeStyle = '#101419';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(xLeft, yTop);
+            for (let i = 0; i < teeth; i++) {
+                const cx = xLeft + i * realSpacing;
+                ctx.lineTo(cx + realSpacing / 2, yTop - 12); // point
+                ctx.lineTo(cx + realSpacing, yTop); // valley
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Warning danger stripes
+            ctx.fillStyle = '#101419';
+            for (let i = 0; i < teeth; i++) {
+                const cx = xLeft + i * realSpacing + 4;
+                ctx.save();
+                ctx.translate(cx, yTop + 10);
+                ctx.rotate(0.5);
+                ctx.fillRect(-3, -12, 6, 24);
+                ctx.restore();
+            }
+        }
+
+        function drawGoalPortal(frame) {
+            const { x, y, r } = goalZone;
+            
+            // Pulsing ripple ring radius
+            const waveR = r + Math.sin(frame / 6) * 4;
+
+            // Portal outer vortex rotators
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(frame / 30);
+            ctx.strokeStyle = 'rgba(42, 157, 143, 0.4)';
+            ctx.lineWidth = 4;
+            ctx.setLineDash([12, 12]);
+            ctx.beginPath();
+            ctx.arc(0, 0, waveR + 8, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // Inner portal body
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            const grad = ctx.createRadialGradient(x, y, r*0.1, x, y, r);
+            grad.addColorStop(0, '#fff');
+            grad.addColorStop(0.3, '#2a9d8f');
+            grad.addColorStop(1, '#1b4a45');
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            ctx.strokeStyle = '#101419';
+            ctx.lineWidth = 4.5;
+            ctx.stroke();
+
+            // Goal label floating text
+            ctx.fillStyle = '#2a9d8f';
+            ctx.font = 'bold 10px font-mono';
+            ctx.textAlign = 'center';
+            ctx.fillText("GOAL PORTAL", x, y + r + 18);
+        }
+
+        function drawRopes() {
+            ropes.forEach(rp => {
+                rp.constraints.forEach(con => {
+                    if (con.label === "cut") return; // sliced-away
+
+                    const { pA, pB } = getConstraintPoints(con);
+
+                    // 1. Dark depth outline
+                    ctx.beginPath();
+                    ctx.moveTo(pA.x, pA.y);
+                    ctx.lineTo(pB.x, pB.y);
+                    ctx.strokeStyle = '#0f0a07';
+                    ctx.lineWidth = 8;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+
+                    // 2. Main rustic braided twine fiber base
+                    ctx.beginPath();
+                    ctx.moveTo(pA.x, pA.y);
+                    ctx.lineTo(pB.x, pB.y);
+                    ctx.strokeStyle = '#d48d53'; // Warm rustic rope tone
+                    ctx.lineWidth = 4.5;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+
+                    // 3. Realistic diagonal spirled thread weaves (the classic braided physical rope look!)
+                    const angle = Math.atan2(pB.y - pA.y, pB.x - pA.x);
+                    const length = Math.hypot(pB.x - pA.x, pB.y - pA.y);
+                    const numHelixes = Math.max(3, Math.floor(length / 6)); // closely spaced weaves for high detail
+                    
+                    ctx.strokeStyle = '#ffedd3'; // Lustrous fiber highlight
+                    ctx.lineWidth = 1.3;
+                    ctx.lineCap = 'butt';
+                    for (let j = 0; j <= numHelixes; j++) {
+                        const t = j / numHelixes;
+                        const px = pA.x + (pB.x - pA.x) * t;
+                        const py = pA.y + (pB.y - pA.y) * t;
+
+                        // Calculate perpendicular offsets for diagonal thread stitches
+                        const wx = Math.cos(angle + Math.PI / 2.8) * 2.2;
+                        const wy = Math.sin(angle + Math.PI / 2.8) * 2.2;
+
+                        ctx.beginPath();
+                        ctx.moveTo(px - wx, py - wy);
+                        ctx.lineTo(px + wx, py + wy);
+                        ctx.stroke();
+                    }
+                });
+
+                // Draw premium vintage brass/iron anchor pulleys/grommets at the static ceiling hooks
+                rp.bodies.forEach(b => {
+                    if (b.isStatic) {
+                        const { x, y } = b.position;
+                        
+                        // Drop shadow
+                        ctx.beginPath();
+                        ctx.arc(x, y + 2, 9, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                        ctx.fill();
+
+                        // Outer metallic rim
+                        ctx.beginPath();
+                        ctx.arc(x, y, 8, 0, Math.PI * 2);
+                        const metalGrad = ctx.createLinearGradient(x - 4, y - 4, x + 4, y + 4);
+                        metalGrad.addColorStop(0, '#e9c46a'); // Bright brass highlight
+                        metalGrad.addColorStop(0.5, '#b5861b');
+                        metalGrad.addColorStop(1, '#6e5110'); // Dark metallic depth
+                        ctx.fillStyle = metalGrad;
+                        ctx.fill();
+                        ctx.strokeStyle = '#101419';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+
+                        // Inner dark pin-hole
+                        ctx.beginPath();
+                        ctx.arc(x, y, 3, 0, Math.PI * 2);
+                        ctx.fillStyle = '#101419';
+                        ctx.fill();
+                    }
+                });
+            });
+        }
+
+        function drawTargetBall() {
+            if (!targetBall) return;
+            const { x, y } = targetBall.position;
+            const r = targetBall.circleRadius;
+
+            // Bevel vector drop-depth
+            ctx.beginPath();
+            ctx.arc(x, y + 4, r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.fill();
+
+            // Specular radial gradient ball
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            const ballGrad = ctx.createRadialGradient(x - r*0.3, y - r*0.3, r*0.1, x, y, r);
+            ballGrad.addColorStop(0, '#ffe89c'); // shining highlight
+            ballGrad.addColorStop(0.5, '#e9c46a'); // base gold
+            ballGrad.addColorStop(1, '#b5861b'); // deep shadow contour
+            ctx.fillStyle = ballGrad;
+            ctx.fill();
+
+            // Outline
+            ctx.strokeStyle = '#101419';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Dynamic Star engraving inside ball
+            ctx.beginPath();
+            ctx.arc(x, y, r * 0.45, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // spec highlight bubble dot
+            ctx.beginPath();
+            ctx.arc(x - r*0.4, y - r*0.4, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+        }
+
+        function drawFivePointStar(cx, cy, spikes, outerRadius, innerRadius) {
+            let rot = Math.PI / 2 * 3;
+            let x = cx;
+            let y = cy;
+            const step = Math.PI / spikes;
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+        }
+
+        function drawActiveStars(frame) {
+            activeStarsInLevel.forEach(s => {
+                if (s.collected) return; // do not draw if already caught!
+
+                // Golden pulsation outer halo glow
+                const beamScale = 1.0 + Math.sin(frame / 6) * 0.12;
+                
+                // Draw specular outer amber/gold aura
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r * 1.5 * beamScale, 0, Math.PI * 2);
+                const starGlow = ctx.createRadialGradient(s.x, s.y, s.r * 0.2, s.x, s.y, s.r * 1.7 * beamScale);
+                starGlow.addColorStop(0, 'rgba(233, 196, 106, 0.4)');
+                starGlow.addColorStop(0.5, 'rgba(244, 162, 97, 0.15)');
+                starGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = starGlow;
+                ctx.fill();
+
+                // Draw five point star drop shadow
+                ctx.save();
+                ctx.translate(0, 3);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+                drawFivePointStar(s.x, s.y, 5, s.r, s.r * 0.45);
+                ctx.fill();
+                ctx.restore();
+
+                // Draw five point star glossy body
+                ctx.save();
+                // Slowly spin the star
+                ctx.translate(s.x, s.y);
+                ctx.rotate(frame / 40);
+                
+                ctx.fillStyle = '#e9c46a';
+                drawFivePointStar(0, 0, 5, s.r, s.r * 0.45);
+                ctx.fill();
+
+                // Crisp dark details outline
+                ctx.strokeStyle = '#101419';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.restore();
+            });
+        }
+
+        function drawSwipeTrail() {
+            if (swipePath.length < 2) return;
+            
+            ctx.save();
+            for (let i = 1; i < swipePath.length; i++) {
+                const pt1 = swipePath[i - 1];
+                const pt2 = swipePath[i];
+                
+                // Diminishing width and opacity
+                const progress = i / swipePath.length;
+                const alpha = progress * pt2.age;
+                const width = progress * 9 + 1;
+
+                ctx.beginPath();
+                ctx.moveTo(pt1.x, pt1.y);
+                ctx.lineTo(pt2.x, pt2.y);
+                ctx.strokeStyle = `rgba(231, 111, 81, ${alpha})`;
+                ctx.lineWidth = width;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function draw() {
+            const frame = Math.floor(performance.now() / 16.6);
+
+            // 1. Clear with grid
+            drawGridBackground();
+
+            // 2. Draw static boundaries / Obstacles lists
+            obstacles.forEach(sh => {
+                drawShapePolygon(sh, '#264653');
+            });
+
+            // 3. Draw hazard Spikes
+            spikes.forEach(sp => {
+                drawSpikesPoly(sp);
+            });
+
+            // 4. Draw bumpers
+            bumpers.forEach(bp => {
+                drawCircularBumper(bp);
+            });
+
+            // 5. Draw see-saws or rotors
+            kineticPivots.forEach(pl => {
+                drawShapePolygon(pl, '#e76f51');
+            });
+
+            // 6. Draw goals & ropes
+            drawGoalPortal(frame);
+            drawRopes();
+
+            // 6.5. Draw stars
+            drawActiveStars(frame);
+
+            // 7. Draw target sphere
+            drawTargetBall();
+
+            // 8. Draw active and fading particles
+            particles.forEach((p, idx) => {
+                p.update();
+                p.draw(ctx);
+                if (p.alpha <= 0) {
+                    particles.splice(idx, 1);
+                }
+            });
+
+            // 9. Draw interactive swipe trail vector lines
+            drawSwipeTrail();
+        }
+
+
+        function isBallConnectedToRope() {
+            if (!targetBall) return false;
+            for (let rp of ropes) {
+                for (let con of rp.constraints) {
+                    if (con.label !== "cut" && (con.bodyA === targetBall || con.bodyB === targetBall)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // --- ENGINE TICK LOOP ---
+        let lastTime = 0;
+        function gameLoop(time) {
+            const dt = time - lastTime;
+            lastTime = time;
+
+            if (gameState === 'playing') {
+                levelPlayTicks++;
+
+                // Apply a gentle physical wind force after initial stability phase
+                // This keeps the anchors perfectly locked and safe from hitting spikes immediately,
+                // while creating a gorgeous physical swing that stores REAL kinetic momentum.
+                ropes.forEach(rp => {
+                    const firstBody = rp.bodies[0];
+                    if (firstBody) {
+                        // Keep anchor completely stable at original design coordinate
+                        if (rp.anchor) {
+                            Body.setPosition(firstBody, { x: rp.anchor.x, y: rp.anchor.y });
+                        }
+                        
+                        if (levelPlayTicks > 80) {
+                            // Built-in resonant momentum curve: starts very gently ("aram aram sa") but reaches heavy peak swing arc ("zada goma da")
+                            const ramp = Math.min(2.5, (levelPlayTicks - 80) / 150); // scales up to 2.5x satisfying swing power!
+                            const phase = (levelPlayTicks - 80) * 0.024; // optimized natural swinging frequency
+                            
+                            // Apply physical swinging forces to each segment with wave propagation down the chain nodes
+                            rp.bodies.forEach((b, idx) => {
+                                if (!b.isStatic) {
+                                    const segmentPhaseShift = idx * 0.12; // creating winding wave physical whip effect
+                                    const fx = Math.sin(phase - segmentPhaseShift) * 0.00028 * b.mass * ramp;
+                                    Body.applyForce(b, b.position, { x: fx, y: 0 });
+                                }
+                            });
+                        }
+                    }
+                });
+
+                // Apply a matching gentle pendulum sway force to the target ball as well
+                if (targetBall && levelPlayTicks > 80 && isBallConnectedToRope()) {
+                    const ramp = Math.min(2.8, (levelPlayTicks - 80) / 150); // extra force injection for heavy ball masses
+                    const phase = (levelPlayTicks - 80) * 0.024;
+                    const ballFx = Math.sin(phase) * 0.00045 * targetBall.mass * ramp;
+                    Body.applyForce(targetBall, targetBall.position, { x: ballFx, y: 0 });
+                }
+
+                // Keep physics engine updating with 6-level high-precision sub-stepping
+                // This eliminates visual rubbery stretching and secures rock-solid material integrity!
+                const physicsSubSteps = 6;
+                const totalDt = Math.min(dt, 26);
+                const stepSize = totalDt / physicsSubSteps;
+                for (let step = 0; step < physicsSubSteps; step++) {
+                    Engine.update(engine, stepSize);
+                }
+
+                // Process swipe trail fade away
+                swipePath.forEach(pt => pt.age -= 0.08);
+                swipePath = swipePath.filter(pt => pt.age > 0);
+
+                // Auto-recycle rogue elements falling below coordinate bounds to save memory!
+                ropes.forEach(rp => {
+                    rp.bodies.forEach(b => {
+                        if (b.position.y > GAME_HEIGHT + 100) {
+                            World.remove(world, b);
+                        }
+                    });
+                });
+
+                // Update bumper anim frames
+                if (activeBumperAnim) {
+                    activeBumperAnim.frame--;
+                    activeBumperAnim.scale -= 0.04;
+                    if (activeBumperAnim.frame <= 0) {
+                        activeBumperAnim = null;
+                    }
+                }
+
+                // Check WIN parameters (sphere touching portal center)
+                if (targetBall) {
+                    const distToGoal = Math.hypot(targetBall.position.x - goalZone.x, targetBall.position.y - goalZone.y);
+                    if (distToGoal < targetBall.circleRadius + goalZone.r) {
+                        triggerSuccessClear();
+                    }
+
+                    // Check star collections
+                    activeStarsInLevel.forEach(s => {
+                        if (!s.collected) {
+                            const dDist = Math.hypot(targetBall.position.x - s.x, targetBall.position.y - s.y);
+                            if (dDist < targetBall.circleRadius + s.r) {
+                                s.collected = true;
+                                playStarCollectSound();
+                                
+                                // Spawn gold/yellow sparks
+                                for (let p = 0; p < 15; p++) {
+                                    particles.push(new Particle(s.x, s.y, '#e9c46a'));
+                                }
+                                updateHudScore();
+                            }
+                        }
+                    });
+
+                    // Check boundaries FAIL parameters
+                    if (targetBall.position.y > GAME_HEIGHT + 50 || targetBall.position.x < -50 || targetBall.position.x > GAME_WIDTH + 50) {
+                        triggerFailScreen("The target orb fell off the research grid.");
+                    }
+                }
+            }
+
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- GAME FLOW LOGIC SCREEN TRIGGERS ---
+        function updateHudScore() {
+            const config = getLevelDefinition(currentLevelIndex);
+            document.getElementById('cut-score').textContent = `${cutsCount}/${config.targetCuts}`;
+            
+            // Highlight hud stars dynamically based on collected active stars!
+            const starCount = calculateStars();
+            for (let i = 1; i <= 3; i++) {
+                const el = document.getElementById(`hud-star-${i}`);
+                if (i <= starCount) {
+                    el.classList.remove('text-slate-600');
+                    el.classList.add('text-brandGold');
+                } else {
+                    el.classList.remove('text-brandGold');
+                    el.classList.add('text-slate-600');
+                }
+            }
+        }
+
+        function calculateStars() {
+            let count = 0;
+            activeStarsInLevel.forEach(s => {
+                if (s.collected) count++;
+            });
+            return count;
+        }
+
+        function triggerSuccessClear() {
+            gameState = 'won';
+            playSuccessMelody();
+
+            const config = getLevelDefinition(currentLevelIndex);
+            const finalStars = calculateStars();
+
+            // Save records to user profile
+            const prevStars = levelStars[currentLevelIndex] || 0;
+            if (finalStars > prevStars) {
+                levelStars[currentLevelIndex] = finalStars;
+                activeProfileStars[currentLevelIndex] = finalStars;
+                saveActiveProfile();
+            }
+
+            // Explode a massive batch of confetti
+            for (let i = 0; i < 90; i++) {
+                particles.push(new Particle(goalZone.x, goalZone.y - 10, ['#e9c46a', '#2a9d8f', '#e76f51', '#fff'][Math.floor(Math.random()*4)]));
+            }
+
+            // Reveal win panels
+            document.getElementById('score-cuts-val').textContent = cutsCount;
+            document.getElementById('score-limit-val').textContent = config.targetCuts;
+            
+            // Adjust stars SVGs in popup
+            for (let i = 1; i <= 3; i++) {
+                const sEl = document.getElementById(`star-${i}`);
+                if (i <= finalStars) sEl.classList.remove('text-slate-800');
+                if (i <= finalStars) sEl.classList.add('text-brandGold');
+                else {
+                    sEl.classList.remove('text-brandGold');
+                    sEl.classList.add('text-slate-800');
+                }
+            }
+
+            const feedbackMsgs = [
+                "Spectacular logic! Master of Rope Cutting.",
+                "Excellent! Can you match the optimal target cut rating?",
+                "Clever work! Keep honing your trajectory."
+            ];
+            document.getElementById('win-feedback').textContent = feedbackMsgs[3 - finalStars] || feedbackMsgs[2];
+
+            document.getElementById('panel-win').classList.remove('hidden');
+        }
+
+        function triggerFailScreen(reason) {
+            gameState = 'failed';
+            playFailBuzz();
+            document.getElementById('fail-feedback').textContent = reason;
+            document.getElementById('panel-fail').classList.remove('hidden');
+
+            // Disintegrate core target ball visually
+            if (targetBall) {
+                for (let k = 0; k < 25; k++) {
+                    particles.push(new Particle(targetBall.position.x, targetBall.position.y, '#e76f51'));
+                }
+            }
+        }
+
+        function loadStage(index) {
+            currentLevelIndex = index;
+            
+            // Save tracking state to auto-resume on fresh launch
+            localStorage.setItem('slicer_auto_resume', 'playing');
+            localStorage.setItem('slicer_last_played_index', index.toString());
+            
+            activeProfileLastPlayedIndex = index;
+            saveActiveProfile();
+
+            // Hide all overlays
+            document.getElementById('screen-auth').classList.add('hidden');
+            document.getElementById('screen-menu').classList.add('hidden');
+            document.getElementById('screen-levels').classList.add('hidden');
+            document.getElementById('screen-thumbnail').classList.add('hidden');
+            document.getElementById('panel-win').classList.add('hidden');
+            document.getElementById('panel-fail').classList.add('hidden');
+
+            setupLevel(getLevelDefinition(index));
+            gameState = 'playing';
+        }
+
+        function getLatestUnlockedIndex() {
+            let latestUnlocked = 0;
+            for (let i = 0; i < 5000; i++) {
+                if (i === 0 || (levelStars[i - 1] && levelStars[i - 1] > 0)) {
+                    latestUnlocked = i;
+                } else {
+                    break;
+                }
+            }
+            return latestUnlocked;
+        }
+
+        function buildLobbyLevelGrid() {
+            const grid = document.getElementById('level-selection-grid');
+            grid.innerHTML = ''; // clear out
+
+            for (let idx = 0; idx < visibleLevelsCount; idx++) {
+                const lvl = getLevelDefinition(idx);
+                const starsCount = levelStars[idx] || 0;
+                
+                // A level is unlocked if it is Stage 1 (idx === 0) OR if the previous level was completed (has stars)
+                const isUnlocked = idx === 0 || (levelStars[idx - 1] && levelStars[idx - 1] > 0);
+
+                const btn = document.createElement('button');
+                
+                if (isUnlocked) {
+                    btn.className = "flex flex-col items-center justify-center p-3 bg-white/5 hover:bg-white/10 active:scale-95 border-2 border-white/10 rounded-2xl cursor-pointer transition relative h-22 group";
+                    
+                    // Highlight completed button frames beautifully
+                    if (starsCount > 0) {
+                        btn.classList.add('border-[#2a9d8f]/60');
+                    }
+
+                    // If this is a procedural infinite trial level, give it a glowing tech frame!
+                    if (idx >= levelDefinitions.length) {
+                        btn.classList.add('bg-cyan-500/5', 'border-cyan-500/20', 'hover:border-cyan-500/40');
+                    }
+
+                    // Level text
+                    const numText = document.createElement('span');
+                    numText.className = "text-xl font-black text-white group-hover:text-brandGold transition";
+                    numText.textContent = idx + 1;
+                    btn.appendChild(numText);
+
+                    // Mini Star Row beneath number
+                    const starRow = document.createElement('div');
+                    starRow.className = "flex justify-center gap-0.5 mt-1";
+                    for (let s = 1; s <= 3; s++) {
+                        const icon = document.createElement('span');
+                        icon.className = `text-[8px] ${s <= starsCount ? 'text-brandGold' : 'text-slate-700'}`;
+                        icon.textContent = '★';
+                        starRow.appendChild(icon);
+                    }
+                    btn.appendChild(starRow);
+
+                    btn.addEventListener('click', () => {
+                        loadStage(idx);
+                    });
+                } else {
+                    // Locked level styling - grayscale/dimmer with solid lock icon representation
+                    btn.className = "flex flex-col items-center justify-center p-3 bg-black/40 border-2 border-white/5 rounded-2xl cursor-not-allowed select-none transition relative h-22 opacity-40";
+                    
+                    // Lock icon
+                    const lockText = document.createElement('span');
+                    lockText.className = "text-lg text-slate-500 mt-1";
+                    lockText.textContent = '🔒';
+                    btn.appendChild(lockText);
+
+                    // Stage number micro-text
+                    const subText = document.createElement('span');
+                    subText.className = "text-[9px] font-mono text-slate-600 mt-1 uppercase";
+                    subText.textContent = `STG ${idx + 1}`;
+                    btn.appendChild(subText);
+
+                    btn.addEventListener('click', () => {
+                        playFailBuzz();
+                    });
+                }
+
+                grid.appendChild(btn);
+            }
+
+            // Calc earned stars ratio
+            let earned = 0;
+            Object.values(levelStars).forEach(c => earned += c);
+            document.getElementById('lobby-star-count').textContent = `${earned}`;
+        }
+
+        // --- BUTTON BINDINGS & LISTENERS ---
+        document.getElementById('btn-play-all').addEventListener('click', () => {
+            const targetIndex = activeProfileLastPlayedIndex || 0;
+            const isUnlocked = targetIndex === 0 || (levelStars[targetIndex - 1] && levelStars[targetIndex - 1] > 0);
+            if (isUnlocked) {
+                loadStage(targetIndex);
+            } else {
+                loadStage(getLatestUnlockedIndex());
+            }
+        });
+
+        document.getElementById('btn-view-levels').addEventListener('click', () => {
+            document.getElementById('screen-menu').classList.add('hidden');
+            document.getElementById('screen-levels').classList.remove('hidden');
+            buildLobbyLevelGrid();
+        });
+
+        document.getElementById('back-to-menu').addEventListener('click', () => {
+            document.getElementById('screen-levels').classList.add('hidden');
+            document.getElementById('screen-menu').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-open-thumbnail').addEventListener('click', () => {
+            document.getElementById('screen-menu').classList.add('hidden');
+            document.getElementById('screen-thumbnail').classList.remove('hidden');
+
+            // Detect if inside an iframe to show helpful direct link copy section
+            const isIframe = window.self !== window.top;
+            const noticeEl = document.getElementById('iframe-download-notice');
+            if (isIframe && noticeEl) {
+                noticeEl.classList.remove('hidden');
+                const directUrlInput = document.getElementById('direct-zip-url-input');
+                if (directUrlInput) {
+                    directUrlInput.value = window.location.origin + '/slicer-rope-cut-game.zip';
+                }
+            }
+        });
+
+        // Copy direct link to clipboard helper
+        const btnCopyZip = document.getElementById('btn-copy-zip-url');
+        if (btnCopyZip) {
+            btnCopyZip.addEventListener('click', () => {
+                const urlInput = document.getElementById('direct-zip-url-input');
+                if (urlInput) {
+                    urlInput.select();
+                    urlInput.setSelectionRange(0, 99999); // For mobile devices
+                    
+                    try {
+                        navigator.clipboard.writeText(urlInput.value);
+                        const origText = btnCopyZip.textContent;
+                        btnCopyZip.textContent = "COPIED!";
+                        btnCopyZip.classList.remove('bg-[#e9c46a]', 'text-[#14262e]');
+                        btnCopyZip.classList.add('bg-emerald-500', 'text-white');
+                        
+                        setTimeout(() => {
+                            btnCopyZip.textContent = origText;
+                            btnCopyZip.classList.add('bg-[#e9c46a]', 'text-[#14262e]');
+                            btnCopyZip.classList.remove('bg-emerald-500', 'text-white');
+                        }, 2000);
+                    } catch (err) {
+                        // Fallback
+                        alert("Please select and copy the link manually.");
+                    }
+                }
+            });
+        }
+
+        document.getElementById('btn-close-thumbnail').addEventListener('click', () => {
+            document.getElementById('screen-thumbnail').classList.add('hidden');
+            document.getElementById('screen-menu').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-download-thumbnail-action').addEventListener('click', async () => {
+            const btn = document.getElementById('btn-download-thumbnail-action');
+            const originalHTML = btn.innerHTML;
+            try {
+                btn.innerHTML = `
+                    <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-[#14262e]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    PREPARING FILE...
+                `;
+                
+                // Fetch assets/preview.jpg through relative URL so browser authentication/proxy matches automatically
+                const response = await fetch('assets/preview.jpg');
+                if (!response.ok) throw new Error('Network response error');
+                const blob = await response.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                link.download = 'slicer-rope-cut-game-thumbnail.jpg';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                // Cleanup
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 200);
+                
+                btn.innerHTML = `
+                    <svg class="w-4 h-4 text-[#14262e]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                    DOWNLOAD COMPLETED!
+                `;
+                
+                // Play a success sound if active
+                if (typeof playStarSound === 'function') {
+                    playStarSound();
+                }
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                }, 3000);
+            } catch (error) {
+                console.error('Download error:', error);
+                btn.innerHTML = 'DOWNLOAD FAILED. RETRY?';
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                }, 3000);
+            }
+        });
+
+        document.getElementById('btn-download-game-zip').addEventListener('click', async () => {
+            const btn = document.getElementById('btn-download-game-zip');
+            const originalHTML = btn.innerHTML;
+            try {
+                btn.innerHTML = `
+                    <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-[#14262e]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    PACKAGING ZIP...
+                `;
+                
+                // Fetch the live game code (index.html)
+                const htmlRes = await fetch('index.html');
+                if (!htmlRes.ok) throw new Error('Could not fetch game code');
+                const htmlText = await htmlRes.text();
+                
+                // Fetch the game thumbnail
+                const imgRes = await fetch('assets/preview.jpg');
+                if (!imgRes.ok) throw new Error('Could not fetch preview image');
+                const imgBlob = await imgRes.blob();
+                
+                // Package files in client memory
+                const zip = new JSZip();
+                zip.file("index.html", htmlText);
+                zip.folder("assets").file("preview.jpg", imgBlob);
+                
+                // Compile the zip blob
+                const zipBlob = await zip.generateAsync({ type: "blob" });
+                const blobUrl = URL.createObjectURL(zipBlob);
+                
+                // Generate a completely local click-to-download link
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                link.download = 'slicer-rope-cut-game.zip';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 200);
+                
+                btn.innerHTML = `
+                    <svg class="w-4 h-4 text-[#14262e]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                    ZIP DOWNLOADED!
+                `;
+                
+                if (typeof playStarSound === 'function') {
+                    playStarSound();
+                }
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                }, 3000);
+            } catch (error) {
+                console.error('Client-side ZIP packaging failed:', error);
+                btn.innerHTML = 'DOWNLOAD FAILED. RETRY?';
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                }, 3000);
+            }
+        });
+
+        document.getElementById('btn-home').addEventListener('click', () => {
+            gameState = 'menu';
+            localStorage.setItem('slicer_auto_resume', 'menu');
+            document.getElementById('screen-menu').classList.remove('hidden');
+            document.getElementById('panel-win').classList.add('hidden');
+            document.getElementById('panel-fail').classList.add('hidden');
+        });
+
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            loadStage(currentLevelIndex);
+        });
+
+        document.getElementById('btn-replay-win').addEventListener('click', () => {
+            loadStage(currentLevelIndex);
+        });
+
+        document.getElementById('btn-replay-fail').addEventListener('click', () => {
+            loadStage(currentLevelIndex);
+        });
+
+        document.getElementById('btn-menu-fail').addEventListener('click', () => {
+            gameState = 'menu';
+            localStorage.setItem('slicer_auto_resume', 'menu');
+            document.getElementById('screen-menu').classList.remove('hidden');
+            document.getElementById('panel-fail').classList.add('hidden');
+        });
+
+        document.getElementById('btn-next-level').addEventListener('click', () => {
+            loadStage(currentLevelIndex + 1);
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            audioEnabled = !audioEnabled;
+            if (audioEnabled) {
+                initAudio();
+                document.getElementById('sound-icon-on').classList.remove('hidden');
+                document.getElementById('sound-icon-off').classList.add('hidden');
+                playSnip();
+            } else {
+                document.getElementById('sound-icon-on').classList.add('hidden');
+                document.getElementById('sound-icon-off').classList.remove('hidden');
+            }
+        });
+
+        // Register Canvas Input listeners
+        canvas.addEventListener('mousedown', handlePointerStart);
+        canvas.addEventListener('mousemove', handlePointerMove);
+        canvas.addEventListener('mouseup', handlePointerEnd);
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (e.touches.length > 0) {
+                handlePointerStart(e.touches[0]);
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (e.touches.length > 0) {
+                handlePointerMove(e.touches[0]);
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            handlePointerEnd();
+        }, { passive: false });
+
+        // --- AUTH CONTROLLER SETUP ---
+        function attemptSubmitAuth() {
+            const userIn = document.getElementById('auth-username').value;
+            const pinIn = document.getElementById('auth-pin').value;
+            const errEl = document.getElementById('auth-error-msg');
+            
+            const res = handleProfileLogin(userIn, pinIn);
+            if (res.success) {
+                errEl.classList.add('hidden');
+                document.getElementById('screen-auth').classList.add('hidden');
+                document.getElementById('screen-menu').classList.remove('hidden');
+                updateMenuProfileBadge();
+                playSuccessMelody();
+            } else {
+                errEl.textContent = res.msg;
+                errEl.classList.remove('hidden');
+                playFailBuzz();
+            }
+        }
+
+        document.getElementById('btn-submit-auth').addEventListener('click', attemptSubmitAuth);
+        
+        document.getElementById('btn-guest-auth').addEventListener('click', () => {
+            handleProfileLogin("Guest", "");
+            document.getElementById('screen-auth').classList.add('hidden');
+            document.getElementById('screen-menu').classList.remove('hidden');
+            updateMenuProfileBadge();
+            playSuccessMelody();
+        });
+
+        document.getElementById('btn-switch-profile').addEventListener('click', () => {
+            // Log out and show auth panel
+            localStorage.removeItem('slicer_active_username');
+            localStorage.setItem('slicer_auto_resume', 'menu');
+            
+            document.getElementById('auth-username').value = '';
+            document.getElementById('auth-pin').value = '';
+            document.getElementById('auth-error-msg').classList.add('hidden');
+            
+            document.getElementById('screen-menu').classList.add('hidden');
+            document.getElementById('screen-auth').classList.remove('hidden');
+        });
+
+        // Extend Levels Grid
+        document.getElementById('btn-load-more').addEventListener('click', () => {
+            visibleLevelsCount += 25;
+            buildLobbyLevelGrid();
+            playBumperThud();
+        });
+
+        // BOOTSTRAP / RESTORE INITIAL PROGRESS
+        function bootstrapGameProgress() {
+            const savedUser = localStorage.getItem('slicer_active_username');
+            const autoResume = localStorage.getItem('slicer_auto_resume');
+            const savedIndexVal = localStorage.getItem('slicer_last_played_index');
+            
+            if (savedUser) {
+                handleProfileLogin(savedUser, ""); // bypass PIN on restoration
+                updateMenuProfileBadge();
+                
+                if (autoResume === "playing" && savedIndexVal !== null) {
+                    const idx = parseInt(savedIndexVal, 10);
+                    if (!isNaN(idx)) {
+                        loadStage(idx);
+                        return;
+                    }
+                }
+                
+                // Otherwise show home screen
+                document.getElementById('screen-auth').classList.add('hidden');
+                document.getElementById('screen-menu').classList.remove('hidden');
+            } else {
+                // Force user back to auth selection
+                document.getElementById('screen-auth').classList.remove('hidden');
+                document.getElementById('screen-menu').classList.add('hidden');
+            }
+        }
+
+        // Run the bootstrap progress checker immediately
+        bootstrapGameProgress();
+
+        // Kick off the rendering loop
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

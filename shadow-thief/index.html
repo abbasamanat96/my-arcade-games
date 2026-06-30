@@ -1,0 +1,2939 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shadow Thief: Vault Heist</title>
+    <style type="text/css">
+      /* Base Style Reset with elegant typography & dark theme */
+      @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+      }
+
+      body {
+        font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+        background-color: #020205;
+        color: #f4f4f5;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+      }
+
+      /* Game wrapper - High Density Viewport Constraints */
+      #app-container {
+        width: 100%;
+        height: 100%;
+        max-width: 1024px;
+        max-height: 768px;
+        display: flex;
+        flex-direction: column;
+        background-color: #09090b;
+        border: 1px solid #27272a;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* Custom Radial Dotted Grid Background Overlay */
+      .grid-bg-overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.18;
+        background-image: radial-gradient(#27272a 1px, transparent 1px);
+        background-size: 24px 24px;
+        z-index: 1;
+      }
+
+      /* Screen Container */
+      .screen {
+        display: none;
+        width: 100%;
+        height: calc(100% - 64px - 32px); /* Header: 64px, Footer: 32px */
+        flex-direction: column;
+        position: absolute;
+        top: 64px;
+        left: 0;
+        opacity: 0;
+        transition: opacity 0.3s ease-in-out;
+        z-index: 5;
+      }
+
+      .screen.active {
+        display: flex;
+        opacity: 1;
+        position: relative;
+        top: 0;
+      }
+
+      /* Main Header/Navbar */
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 64px;
+        padding: 0 24px;
+        background-color: rgba(24, 24, 27, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid #27272a;
+        z-index: 20;
+        position: relative;
+      }
+
+      .logo-shield-box {
+        width: 32px;
+        height: 32px;
+        background-color: #10b981;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #000000;
+        box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+      }
+
+      .header-tagline {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #71717a;
+        margin: 0;
+        line-height: 1.2;
+      }
+
+      .header-app-title {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: #f4f4f5;
+        margin: 0;
+        line-height: 1.3;
+        font-family: 'Space Grotesk', sans-serif;
+      }
+
+      .highlight-emerald {
+        color: #34d399;
+      }
+
+      .stats-panel {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+
+      .flex-row-align-center {
+        display: flex;
+        align-items: center;
+      }
+
+      .gap-2 { gap: 8px; }
+      .gap-4 { gap: 16px; }
+
+      .block-label {
+        display: block;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        font-weight: 500;
+        text-transform: uppercase;
+        color: #71717a;
+        letter-spacing: 0.05em;
+        line-height: 1;
+        margin-bottom: 2px;
+      }
+
+      .stats-currency {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 19px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .text-emerald-400 { color: #34d399; }
+      .text-cyan-400 { color: #22d3ee; }
+
+      .diamond-cyan-indicator {
+        width: 8px;
+        height: 8px;
+        background-color: #22d3ee;
+        transform: rotate(45deg);
+        box-shadow: 0 0 8px rgba(34, 211, 238, 0.6);
+        animation: pulse-diamond 1.5s infinite alternate;
+      }
+
+      @keyframes pulse-diamond {
+        0% { transform: rotate(45deg) scale(0.9); }
+        100% { transform: rotate(45deg) scale(1.15); }
+      }
+
+      .btn-mute-icon {
+        padding: 8px 10px !important;
+        font-size: 13px !important;
+        background-color: #18181b !important;
+        border: 1px solid #27272a !important;
+        color: #a1a1aa !important;
+        border-radius: 4px !important;
+        cursor: pointer;
+        line-height: 1;
+      }
+
+      .btn-mute-icon:hover {
+        background-color: #27272a !important;
+        color: #f4f4f5 !important;
+      }
+
+      /* Menu Buttons & Actions */
+      .btn {
+        background-color: #18181b;
+        color: #f4f4f5;
+        border: 1px solid #27272a;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .btn:hover {
+        background-color: #27272a;
+        border-color: #3f3f46;
+        color: #ffffff;
+      }
+
+      .btn-primary {
+        background-color: #10b981;
+        border: 1px solid #34d399;
+        color: #000000;
+        box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+      }
+
+      .btn-primary:hover {
+        background-color: #34d399;
+        border-color: #6ee7b7;
+        color: #000000;
+        box-shadow: 0 4px 20px rgba(16, 185, 129, 0.5);
+      }
+
+      .btn-warning {
+        background-color: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.4);
+        color: #34d399;
+        box-shadow: none;
+      }
+
+      .btn-warning:hover {
+        background-color: rgba(16, 185, 129, 0.2);
+        border-color: #34d399;
+        color: #34d399;
+      }
+
+      /* Home Screen layout */
+      #screen-home {
+        background: radial-gradient(circle at center, #0f172a 0%, #09090b 100%);
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 32px;
+        padding: 40px;
+        z-index: 10;
+      }
+
+      .hero-section {
+        max-width: 600px;
+        z-index: 10;
+      }
+
+      .hero-title {
+        font-size: 3.5rem;
+        line-height: 0.95;
+        font-weight: 800;
+        margin-bottom: 8px;
+        letter-spacing: -0.05em;
+        text-transform: uppercase;
+        color: #ffffff;
+        text-shadow: 0 0 20px rgba(255, 255, 255, 0.05);
+      }
+
+      .hero-subtitle-high {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #10b981;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        margin-top: -6px;
+        margin-bottom: 24px;
+        text-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+      }
+
+      .hero-sub {
+        font-size: 0.9rem;
+        color: #71717a;
+        margin-bottom: 40px;
+        line-height: 1.6;
+        max-width: 480px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .menu-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+        max-width: 280px;
+        z-index: 10;
+      }
+
+      /* Game Screen Layout */
+      #screen-game {
+        flex-direction: column;
+        background-color: #000000;
+        flex: 1;
+        height: 100%;
+        width: 100%;
+      }
+
+      #game-area {
+        flex: 1;
+        position: relative;
+        background-color: #000000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        outline: none;
+        overflow: hidden;
+        padding: 16px;
+      }
+
+      #game-canvas {
+        background-color: #09090b;
+        border: 1px solid #27272a;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+        display: block;
+        cursor: crosshair;
+        max-width: 100%;
+        max-height: 100%;
+        border-radius: 6px;
+      }
+
+      #game-hud {
+        position: absolute;
+        top: 24px;
+        left: 24px;
+        right: 24px;
+        display: flex;
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 15;
+      }
+
+      .hud-card {
+        background-color: rgba(9, 9, 11, 0.85);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(39, 39, 42, 0.8);
+        padding: 8px 14px;
+        border-radius: 4px;
+        color: #f4f4f5;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        pointer-events: auto;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      }
+
+      .hud-alert {
+        border-color: rgba(239, 68, 68, 0.5);
+        background-color: rgba(239, 68, 68, 0.1);
+        color: #fca5a5;
+        font-weight: 700;
+        animation: threat-flash 1s infinite alternate;
+        display: none;
+      }
+
+      @keyframes threat-flash {
+        0% { box-shadow: 0 0 4px rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); }
+        100% { box-shadow: 0 0 16px rgba(239, 68, 68, 0.5); border-color: rgba(239, 68, 68, 0.8); }
+      }
+
+      /* Detection Warning Overlay */
+      #detection-overlay {
+        position: absolute;
+        top: 45%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+        z-index: 15;
+      }
+
+      .detection-meter-outer {
+        width: 180px;
+        height: 6px;
+        background-color: rgba(0,0,0,0.9);
+        border: 1px solid #27272a;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+      }
+
+      .detection-meter-inner {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #10b981, #ef4444);
+        transition: width 0.05s linear;
+      }
+
+      .detection-warning-text {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        font-weight: 700;
+        color: #ef4444;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        text-shadow: 0 0 10px rgba(239,68,68,0.7);
+        animation: text-pulse 0.5s infinite alternate;
+      }
+
+      @keyframes text-pulse {
+        0% { transform: scale(0.95); }
+        100% { transform: scale(1.05); }
+      }
+
+      /* Control Info Modal on screen */
+      .hud-controls-help {
+        position: absolute;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: rgba(9, 9, 11, 0.9);
+        border: 1px solid #27272a;
+        border-radius: 4px;
+        padding: 8px 16px;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 11px;
+        color: #71717a;
+        display: flex;
+        gap: 16px;
+        z-index: 15;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+        white-space: nowrap;
+      }
+
+      .kbd-key {
+        background-color: #18181b;
+        border: 1px solid #3f3f46;
+        padding: 1px 5px;
+        border-radius: 3px;
+        color: #f4f4f5;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+      }
+
+      /* Store Screen Layout */
+      #screen-store {
+        background-color: #09090b;
+        flex-direction: column;
+      }
+
+      .store-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 24px;
+        overflow-y: auto;
+        gap: 20px;
+      }
+
+      .store-tabs {
+        display: flex;
+        gap: 8px;
+        border-bottom: 1px solid #27272a;
+        padding-bottom: 0px;
+      }
+
+      .store-tab-btn {
+        background: none;
+        border: none;
+        color: #71717a;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        cursor: pointer;
+        padding: 8px 16px 12px 16px;
+        position: relative;
+        transition: color 0.15s ease;
+      }
+
+      .store-tab-btn:hover {
+        color: #e4e4e7;
+      }
+
+      .store-tab-btn.active {
+        color: #10b981;
+      }
+
+      .store-tab-btn.active::after {
+        content: '';
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background-color: #10b981;
+        box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+      }
+
+      .store-grid-container {
+        display: none;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 12px;
+        padding-bottom: 30px;
+      }
+
+      .store-grid-container.active {
+        display: grid;
+      }
+
+      /* Cosmetic Cards */
+      .store-card {
+        background-color: rgba(24, 24, 27, 0.4);
+        border: 1px solid #27272a;
+        border-radius: 4px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 12px;
+        position: relative;
+        transition: all 0.2s ease;
+      }
+
+      .store-card:hover {
+        border-color: rgba(16, 185, 129, 0.4);
+        background-color: rgba(24, 24, 27, 0.8);
+      }
+
+      .store-card.equipped {
+        border-color: #10b981;
+        background-color: rgba(16, 185, 129, 0.04);
+        box-shadow: 0 0 16px rgba(16, 185, 129, 0.1);
+      }
+
+      .skin-preview-wrapper {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background-color: #09090b;
+        border: 1px dashed #3f3f46;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .skin-dot {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        transition: all 0.3s ease;
+        position: relative;
+      }
+
+      .theme-preview-box {
+        width: 100%;
+        height: 54px;
+        border-radius: 4px;
+        border: 1px solid #27272a;
+        display: flex;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .store-card-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        width: 100%;
+      }
+
+      .item-name {
+        font-weight: 700;
+        font-size: 13px;
+        color: #e4e4e7;
+        font-family: 'Space Grotesk', sans-serif;
+      }
+
+      .item-badge {
+        font-size: 9px;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        font-family: 'JetBrains Mono', monospace;
+        background-color: #18181b;
+        color: #71717a;
+        padding: 2px 8px;
+        border-radius: 2px;
+        width: fit-content;
+        margin: 0 auto;
+      }
+
+      .item-badge.animated {
+        background-color: rgba(124, 58, 237, 0.2);
+        color: #c084fc;
+        border: 1px solid rgba(124, 58, 237, 0.3);
+      }
+
+      .store-action {
+        width: 100%;
+        margin-top: 4px;
+      }
+
+      .store-action .btn {
+        width: 100%;
+        padding: 8px 10px;
+        font-size: 11px;
+      }
+
+      /* Modals (Game Over, Level Clear) */
+      .overlay-backdrop {
+        display: none;
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(9, 9, 11, 0.85);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+
+      .overlay-backdrop.active {
+        display: flex;
+        opacity: 1;
+      }
+
+      .popup-card {
+        background-color: #09090b;
+        border: 1px solid #27272a;
+        border-radius: 4px;
+        padding: 40px;
+        max-width: 440px;
+        width: 90%;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9);
+        transform: scale(0.95);
+        transition: transform 0.3s ease;
+      }
+
+      .overlay-backdrop.active .popup-card {
+        transform: scale(1);
+      }
+
+      .popup-icon {
+        font-size: 3rem;
+        animation: rotate-shake 1.2s infinite;
+      }
+
+      @keyframes rotate-shake {
+        0%, 100% { transform: rotate(0); }
+        25% { transform: rotate(-5deg); }
+        75% { transform: rotate(5deg); }
+      }
+
+      .popup-title {
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+      }
+
+      .popup-title.win {
+        color: #10b981;
+        text-shadow: 0 0 12px rgba(16,185,129,0.3);
+      }
+
+      .popup-title.lose {
+        color: #ef4444;
+        text-shadow: 0 0 12px rgba(239,68,68,0.3);
+      }
+
+      .popup-stats {
+        background-color: rgba(24, 24, 27, 0.4);
+        border: 1px solid #27272a;
+        border-radius: 4px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      .stat-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+      }
+
+      .stat-label {
+        color: #71717a;
+        text-transform: uppercase;
+      }
+
+      .stat-val {
+        color: #f4f4f5;
+        font-weight: 700;
+      }
+
+      .stat-highlight {
+        color: #22d3ee;
+      }
+
+      /* Custom animations & particle containers */
+      .matrix-rain {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+        opacity: 0.08;
+      }
+
+      /* Custom Themed Footer Style */
+      footer {
+        height: 32px;
+        background-color: #000000;
+        border-top: 1px solid #27272a;
+        padding: 0 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        color: #71717a;
+        z-index: 20;
+        position: relative;
+      }
+
+      .pulse-dot {
+        width: 6px;
+        height: 6px;
+        background-color: #10b981;
+        border-radius: 50%;
+        display: inline-block;
+        box-shadow: 0 0 6px #10b981;
+        animation: pulse-dot-anim 1s infinite alternate;
+      }
+
+      @keyframes pulse-dot-anim {
+        0% { transform: scale(0.85); opacity: 0.6; }
+        100% { transform: scale(1.15); opacity: 1; }
+      }
+
+      /* Login Screen Layout */
+      .login-screen-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        padding: 40px 24px;
+        background: radial-gradient(circle at center, #0f172a 0%, #09090b 100%);
+        z-index: 1000; /* Must overlay homescreen during login */
+        text-align: center;
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+
+      .login-card {
+        background-color: rgba(9, 9, 11, 0.9);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid #27272a;
+        border-radius: 4px;
+        padding: 32px 28px;
+        width: 100%;
+        max-width: 380px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        text-align: left;
+      }
+
+      .login-card-title {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #ffffff;
+        margin: 0;
+        text-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+      }
+
+      .login-card-subtitle {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 11px;
+        line-height: 1.4;
+        color: #71717a;
+        margin: 0;
+      }
+
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .form-label {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #a1a1aa;
+        letter-spacing: 0.05em;
+      }
+
+      .form-input {
+        background-color: #09090b;
+        border: 1px solid #27272a;
+        border-radius: 4px;
+        padding: 10px 12px;
+        color: #f4f4f5;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        transition: all 0.2s ease;
+      }
+
+      .form-input:focus {
+        border-color: #10b981;
+        outline: none;
+        box-shadow: 0 0 8px rgba(16, 185, 129, 0.3);
+      }
+
+      .login-alert-box {
+        background-color: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        border-radius: 4px;
+        padding: 8px 12px;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 11px;
+        color: #fca5a5;
+        display: none;
+      }
+
+      .login-success-box {
+        background-color: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        border-radius: 4px;
+        padding: 8px 12px;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 11px;
+        color: #34d399;
+        display: none;
+      }
+
+      /* Touch Joystick Styles */
+      .joystick-container {
+        position: absolute;
+        bottom: 24px;
+        left: 24px;
+        width: 100px;
+        height: 100px;
+        background-color: rgba(9, 9, 11, 0.7);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(63, 63, 70, 0.6);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 30;
+        touch-action: none;
+        user-select: none;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+      }
+
+      .joystick-handle {
+        width: 40px;
+        height: 40px;
+        background-color: #10b981;
+        border: 1.5px solid #34d399;
+        border-radius: 50%;
+        box-shadow: 0 0 12px rgba(16, 185, 129, 0.5);
+        cursor: grab;
+        transition: background-color 0.1s ease;
+        touch-action: none;
+        position: absolute;
+      }
+
+      .joystick-container:active .joystick-handle {
+        background-color: #34d399;
+        box-shadow: 0 0 18px rgba(52, 211, 153, 0.8);
+        cursor: grabbing;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app-container">
+      <!-- Radial Dotted Background Grid Overlay -->
+      <div class="grid-bg-overlay"></div>
+      
+      <!-- HEADER NAVBAR -->
+      <header>
+        <div class="flex-row-align-center gap-4" id="action-logo-title">
+          <div class="logo-shield-box">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <div>
+            <h5 class="header-tagline">Infiltration Protocol</h5>
+            <h1 class="header-app-title">SHADOW THIEF: <span class="highlight-emerald">VAULT HEIST</span></h1>
+          </div>
+        </div>
+        
+        <div class="stats-panel">
+          <div class="flex-row-align-center gap-2" id="header-profile-section" style="border-right: 1px solid #27272a; padding-right: 14px; margin-right: -14px;">
+            <div>
+              <span class="block-label" id="profile-label">OPERATIVE</span>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: #10b981; display: flex; align-items: center; gap: 6px; line-height: 1;">
+                <span id="active-username" style="max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase;">GUEST</span>
+                <button id="btn-logout" class="btn" style="padding: 2px 5px; font-size: 8px; line-height: 1; border-color: rgba(239, 68, 68, 0.4); color: #ef4444; background: transparent; text-transform: uppercase; display: none;" title="Lock Operative Profile">LOCK</button>
+              </div>
+            </div>
+          </div>
+          
+          <div class="flex-row-align-center gap-2">
+            <div>
+              <span class="block-label" style="text-align: right;">Gems Secured</span>
+              <div class="stats-currency text-cyan-400" style="display: flex; align-items: center; justify-content: flex-end; gap: 8px;">
+                <span id="global-diamond-count">0</span>
+                <div class="diamond-cyan-indicator"></div>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn-mute-icon" id="btn-header-mute" title="Toggle Audio Signals">
+            🔊
+          </button>
+        </div>
+      </header>
+
+      <!-- IDENTITY DECRYPTION (LOGIN) SCREEN -->
+      <div class="screen active" id="screen-login" style="z-index: 1000;">
+        <div class="login-screen-wrapper">
+          <div class="login-card">
+            <div style="border-radius: 4px; overflow: hidden; border: 1px solid #27272a; margin-bottom: 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);">
+              <img src="src/assets/images/game_thumbnail_1782650566786.jpg" alt="Shadow Thief Infiltration" referrerPolicy="no-referrer" style="width: 100%; height: auto; display: block;" />
+            </div>
+            <div>
+              <h2 class="login-card-title">🔐 OPERATIVE IDENTITY</h2>
+              <p class="login-card-subtitle" style="margin-top: 4px;">Authorize your encryption signature. New agent codenames are automatically registered.</p>
+            </div>
+
+            <!-- ALERT & MESSAGES BOX -->
+            <div class="login-alert-box" id="login-alert-box"></div>
+            <div class="login-success-box" id="login-success-box"></div>
+
+            <div class="form-group">
+              <label class="form-label" for="login-username">Agent Codename</label>
+              <input type="text" class="form-input" id="login-username" placeholder="e.g. SHADOW_THIEF" autocomplete="off" maxlength="15">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 4px;">
+              <label class="form-label" for="login-password">Encryption Key (Password)</label>
+              <input type="password" class="form-input" id="login-password" placeholder="••••••••" autocomplete="off">
+            </div>
+
+            <button class="btn btn-primary" id="btn-auth-decrypt" style="font-size: 11px; padding: 12px 14px; text-align: center; justify-content: center; width: 100%;">
+              🔐 SECURE SIGN-IN or REGISTER
+            </button>
+
+            <div style="display: flex; align-items: center; justify-content: center; margin: 4px 0;">
+              <span style="height: 1px; flex: 1; background-color: #27272a;"></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; color: #52525b; margin: 0 10px; text-transform: uppercase;">OR</span>
+              <span style="height: 1px; flex: 1; background-color: #27272a;"></span>
+            </div>
+
+            <button class="btn btn-warning" id="btn-auth-guest" style="font-size: 11px; padding: 10px 14px; text-align: center; justify-content: center; width: 100%;">
+              👤 BYPASS AS OFFLINE GUEST
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HOME/MAIN MENU SCREEN -->
+      <div class="screen" id="screen-home">
+        <div class="hero-section">
+          <div style="margin-bottom: 20px; border-radius: 8px; overflow: hidden; border: 1px solid #27272a; box-shadow: 0 8px 30px rgba(0,0,0,0.6); max-width: 440px; margin-left: auto; margin-right: auto;">
+            <img src="src/assets/images/game_thumbnail_1782650566786.jpg" alt="Shadow Thief Gameplay" referrerPolicy="no-referrer" style="width: 100%; height: auto; display: block;" />
+          </div>
+          <h1 class="hero-title">SHADOW THIEF</h1>
+          <div class="hero-subtitle-high">Vault Infiltration</div>
+          <p class="hero-sub">
+            Infiltrate highly-classified bullion vaults, evade responsive security sweeps, slip through dynamic flashlight cones, secure raw diamonds, and safely escape before the alarm sounds.
+          </p>
+        </div>
+        <div class="menu-grid">
+          <button class="btn btn-primary" id="btn-start-game" style="font-size: 1rem; padding: 12px 24px;">
+            🎮 Initiate Bypass
+          </button>
+          <button class="btn" id="btn-open-store" style="font-size: 0.95rem; padding: 11px 24px;">
+            🛍️ Cosmetic Stash
+          </button>
+          <div style="font-size: 11px; color: #52525b; margin-top: 8px; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.05em; text-transform: uppercase;">
+            Encrypted Client-Side Vault Registry
+          </div>
+        </div>
+      </div>
+
+      <!-- PLAYABLE GAME SCREEN -->
+      <div class="screen" id="screen-game">
+        <div id="game-area">
+          <canvas id="game-canvas"></canvas>
+
+          <!-- GAME SCREEN OVERLAYS -->
+          <div id="game-hud">
+            <div class="hud-card">
+              <div>STAGE: <span id="hud-level-val" style="color: #34d399; font-weight: 700;">1</span></div>
+              <div style="width: 1px; height: 12px; background-color: #27272a;"></div>
+              <div>SECURED: <span id="hud-score-val" style="color: #22d3ee; font-weight: 700;">0/5</span> 💎</div>
+            </div>
+            <div class="hud-card hud-alert" id="hud-alarm-card">
+              🚨 DETECTED! ESCAPE IMMEDIATELY!
+            </div>
+          </div>
+
+          <div id="detection-overlay">
+            <div class="detection-warning-text">⚠️ REVEALED</div>
+            <div class="detection-meter-outer">
+              <div class="detection-meter-inner" id="detection-meter-fill"></div>
+            </div>
+          </div>
+
+          <div class="hud-controls-help">
+            <div><span class="kbd-key">W</span> <span class="kbd-key">A</span> <span class="kbd-key">S</span> <span class="kbd-key">D</span> / <span class="kbd-key">▲</span><span class="kbd-key">◀</span><span class="kbd-key">▼</span><span class="kbd-key">▶</span> MOVE</div>
+            <div style="width: 1px; height: 12px; background-color: #27272a; align-self: center;"></div>
+            <div>MOUSE AIM</div>
+            <div style="width: 1px; height: 12px; background-color: #27272a; align-self: center;"></div>
+            <div>AVOID PATROL FLASHLIGHTS</div>
+          </div>
+
+          <!-- VIRTUAL TOUCH JOYSTICK CONTROLLER (Touch & Mouse Drag Support) -->
+          <div class="joystick-container" id="virtual-joystick" title="Drag to move character">
+            <div class="joystick-handle" id="joystick-handle"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STORE SCREEN -->
+      <div class="screen" id="screen-store">
+        <!-- store bar -->
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid #27272a; background-color: rgba(9, 9, 11, 0.4);">
+          <h2 style="font-size: 15px; font-weight: 700; color: #34d399; font-family: 'Space Grotesk', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 8px;">
+            🛍️ COSMETIC REQUISITIONS
+          </h2>
+          <button class="btn" id="btn-close-store" style="padding: 8px 16px; font-size: 11px;">
+            ◀ Close Stash
+          </button>
+        </div>
+
+        <div class="store-container">
+          <div class="store-tabs">
+            <button class="store-tab-btn active" id="tab-btn-skins">THIEF SUITS</button>
+            <button class="store-tab-btn" id="tab-btn-themes">GRID DESIGNS</button>
+          </div>
+
+          <!-- SKINS GRID -->
+          <div class="store-grid-container active" id="store-grid-skins"></div>
+
+          <!-- THEMES GRID -->
+          <div class="store-grid-container" id="store-grid-themes"></div>
+        </div>
+      </div>
+
+      <!-- OVERLAY MODAL: DECISION (LEVEL WIN / GAME OVER) -->
+      <div class="overlay-backdrop" id="overlay-backdrop">
+        <div class="popup-card" id="popup-card">
+          <div class="popup-icon" id="popup-icon">🏆</div>
+          <h2 class="popup-title win" id="popup-title">LEVEL SECURED!</h2>
+          <p id="popup-description" style="color: #a1a1aa; font-size: 12px; line-height: 1.5; font-family: 'Space Grotesk', sans-serif;">
+            Outstanding bypass! You drifted past security sweeps and safely decrypted the diamond vault.
+          </p>
+
+          <div class="popup-stats">
+            <div class="stat-row">
+              <span class="stat-label">Sector Stage Completed</span>
+              <span class="stat-val" id="stat-level-completed">Stage 1</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Diamonds Salvaged</span>
+              <span class="stat-val stat-highlight" id="stat-diamonds-looted">+8 💎</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Secured Loot Stash</span>
+              <span class="stat-val" id="stat-total-stash">420 💎</span>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 12px; justify-content: center; margin-top: 8px;">
+            <button class="btn" id="overlay-btn-menu" style="font-size: 11px; padding: 8px 16px;">Menu Area</button>
+            <button class="btn btn-primary" id="overlay-btn-next" style="font-size: 11px; padding: 8px 16px;">Bypass Next Level</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HEIST SYSTEM FOOTER STATUS BAR -->
+      <footer>
+        <div class="flex-row-align-center gap-2">
+          <span class="pulse-dot"></span>
+          <span>STATION PROTOCOL: ACTIVE SECURE</span>
+        </div>
+        <div>OPERATOR: SHADOW_INFILTRATOR v2.4 (OFFLINE)</div>
+      </footer>
+    </div>
+
+    <!-- MAIN JAVASCRIPT GAME ENGINE -->
+    <script type="text/javascript">
+      // -------------------------------------------------------------
+      // PROCEDURAL SYNTHESIZED WEB AUDIO API SYSTEM
+      // -------------------------------------------------------------
+      const soundEnabled = { val: true };
+      let audioCtx = null;
+
+      function initAudio() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function toggleMute() {
+        soundEnabled.val = !soundEnabled.val;
+        const muteBtn = document.getElementById('btn-header-mute');
+        if (soundEnabled.val) {
+          muteBtn.innerHTML = '🔊';
+          muteBtn.style.color = '#f3f4f6';
+          initAudio();
+        } else {
+          muteBtn.innerHTML = '🔇';
+          muteBtn.style.color = '#9ca3af';
+        }
+      }
+      document.getElementById('btn-header-mute').addEventListener('click', toggleMute);
+
+      function playSynthSound(type) {
+        if (!soundEnabled.val) return;
+        try {
+          initAudio();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          const now = audioCtx.currentTime;
+
+          switch (type) {
+            case 'click':
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(400, now);
+              osc.frequency.exponentialRampToValueAtTime(120, now + 0.08);
+              gain.gain.setValueAtTime(0.15, now);
+              gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
+              osc.start(now);
+              osc.stop(now + 0.085);
+              break;
+
+            case 'diamond':
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(880, now);
+              osc.frequency.setValueAtTime(1320, now + 0.08);
+              gain.gain.setValueAtTime(0.12, now);
+              gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+              osc.start(now);
+              osc.stop(now + 0.26);
+              break;
+
+            case 'alarm-warning':
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(440, now);
+              osc.frequency.linearRampToValueAtTime(880, now + 0.12);
+              gain.gain.setValueAtTime(0.05, now);
+              gain.gain.linearRampToValueAtTime(0.01, now + 0.12);
+              osc.start(now);
+              osc.stop(now + 0.13);
+              break;
+
+            case 'alert':
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(220, now);
+              osc.frequency.linearRampToValueAtTime(110, now + 0.4);
+              gain.gain.setValueAtTime(0.25, now);
+              gain.gain.linearRampToValueAtTime(0.01, now + 0.45);
+              osc.start(now);
+              osc.stop(now + 0.45);
+              break;
+
+            case 'win':
+              // Retro chord
+              const freqs = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+              freqs.forEach((f, index) => {
+                const subOsc = audioCtx.createOscillator();
+                const subGain = audioCtx.createGain();
+                subOsc.connect(subGain);
+                subGain.connect(audioCtx.destination);
+                subOsc.type = 'triangle';
+                subOsc.frequency.setValueAtTime(f, now + index * 0.08);
+                subGain.gain.setValueAtTime(0.12, now + index * 0.08);
+                subGain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                subOsc.start(now + index * 0.08);
+                subOsc.stop(now + 0.55);
+              });
+              break;
+
+            case 'gameover':
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(330, now);
+              osc.frequency.linearRampToValueAtTime(55, now + 0.6);
+              gain.gain.setValueAtTime(0.2, now);
+              gain.gain.linearRampToValueAtTime(0.01, now + 0.65);
+              osc.start(now);
+              osc.stop(now + 0.66);
+              break;
+          }
+        } catch (e) {
+          console.warn("Web Audio failed:", e);
+        }
+      }
+
+      // -------------------------------------------------------------
+      // DYNAMIC DECORATIVE SKINS & MAP THEMES CONFIGURATIONS
+      // -------------------------------------------------------------
+      const LOCAL_KEY_DIAMONDS = "shadowthief_diamonds_v2";
+      const LOCAL_KEY_UNLOCKED_SKINS = "shadowthief_unlocked_skins_v2";
+      const LOCAL_KEY_UNLOCKED_THEMES = "shadowthief_unlocked_themes_v2";
+      const LOCAL_KEY_EQUIPPED_SKIN = "shadowthief_eq_skin_v2";
+      const LOCAL_KEY_EQUIPPED_THEME = "shadowthief_eq_theme_v2";
+
+      // Dynamically generated list of standard skins (10 standard: linear scale from 200..2000)
+      const skinNames = ["Shadow Recruit", "Blue Bandit", "Forest Lurker", "Rusty Robber", "Copper Cat", "Royal Rogue", "Cobalt Creeper", "Sunset Stalker", "Pink Panther", "Obsidian Outlaw"];
+      const skinColors = ["#4b5563", "#2563eb", "#15803d", "#dc2626", "#d97706", "#7c3aed", "#0891b2", "#ea580c", "#d01c7a", "#111827"];
+
+      const skinsDatabase = [];
+      // Entry 0 is the starting default skin (Free)
+      skinsDatabase.push({
+        id: "skin_default",
+        name: "Shadow Rookie",
+        color: "#9ca3af",
+        style: "standard",
+        price: 0,
+        badge: "Default"
+      });
+
+      // Standard Store Skins (Linear Prices: 200 to 2000)
+      for (let i = 0; i < 9; i++) {
+        skinsDatabase.push({
+          id: `skin_std_${i+1}`,
+          name: skinNames[i],
+          color: skinColors[i],
+          style: "standard",
+          price: (i + 1) * 200 + 200, // 400, 600... 2000
+          badge: "Standard"
+        });
+      }
+
+      // 10 Animated skins (Price scaling from 3000 to 5000)
+      const animatedSkinsData = [
+        { name: "Rainbow Glitch", style: "rainbow", price: 3000 },
+        { name: "Plasma Pulsar", style: "pulse", price: 3200 },
+        { name: "Spark Particle", style: "sparks", price: 3400 },
+        { name: "Neon Gold", style: "neongold", price: 3600 },
+        { name: "Matrix Agent", style: "matrix", price: 3800 },
+        { name: "Fire Ember", style: "fire", price: 4000 },
+        { name: "Cyber Pink", style: "cyber", price: 4200 },
+        { name: "Void Specter", style: "void", price: 4400 },
+        { name: "Electro Volt", style: "electric", price: 4700 },
+        { name: "Cosmic Nebula", style: "cosmic", price: 5000 },
+      ];
+
+      animatedSkinsData.forEach((as, idx) => {
+        skinsDatabase.push({
+          id: `skin_anim_${idx+1}`,
+          name: as.name,
+          color: "#ffffff", // Dynamic inside rendering
+          style: as.style,
+          price: as.price,
+          badge: "Animated"
+        });
+      });
+
+      // Map Themes
+      const mapThemeNames = ["Classic Slate", "Blue Cyber", "Emerald Moss", "Crimson Core", "Amber Palace", "Amethyst Void", "Cobalt Lab", "Sunset Dunes", "Midnight Alley", "Rusty Scrap"];
+      const mapThemeColors = {
+        floor: ["#111827", "#0a0f1d", "#06130b", "#160505", "#181003", "#0f0518", "#021118", "#1c1103", "#08080a", "#15100d"],
+        wall: ["#374151", "#1e3a8a", "#14532d", "#7f1d1d", "#78350f", "#581c87", "#155e75", "#7c2d12", "#1e1b4b", "#431407"],
+        light: ["rgba(253, 224, 71, 0.4)", "rgba(56, 189, 248, 0.45)", "rgba(74, 222, 128, 0.45)", "rgba(248, 113, 113, 0.45)", "rgba(251, 146, 60, 0.45)", "rgba(192, 132, 252, 0.45)", "rgba(34, 211, 238, 0.45)", "rgba(250, 204, 21, 0.45)", "rgba(129, 140, 248, 0.45)", "rgba(156, 163, 175, 0.45)"]
+      };
+
+      const themesDatabase = [];
+      // Entry 0 is the starting default map theme (Free)
+      themesDatabase.push({
+        id: "theme_default",
+        name: "Classic Vault",
+        floor: "#0f172a",
+        wall: "#334155",
+        light: "rgba(234, 179, 8, 0.35)",
+        style: "standard",
+        price: 0,
+        badge: "Default"
+      });
+
+      // 9 Standard Map Themes (Linear Prices: 400 to 2000)
+      for (let i = 0; i < 9; i++) {
+        themesDatabase.push({
+          id: `theme_std_${i+1}`,
+          name: mapThemeNames[i],
+          floor: mapThemeColors.floor[i],
+          wall: mapThemeColors.wall[i],
+          light: mapThemeColors.light[i],
+          style: "standard",
+          price: (i + 1) * 200 + 200,
+          badge: "Standard"
+        });
+      }
+
+      // 10 Animated Map Themes (Price scaling from 3000 to 5000)
+      const animatedThemesData = [
+        { name: "Laser Net", style: "laser", price: 3000 },
+        { name: "Matrix Grid", style: "matrix_grid", price: 3200 },
+        { name: "Rainbow Disco", style: "disco", price: 3400 },
+        { name: "Hyperdrive", style: "hyperdrive", price: 3600 },
+        { name: "Magma Flow", style: "magma", price: 3800 },
+        { name: "Electro Pulse", style: "electro_pulse", price: 4000 },
+        { name: "Toxic Bubbles", style: "bubbles", price: 4200 },
+        { name: "Cosmic Space", style: "cosmic_space", price: 4400 },
+        { name: "Abyssal Wave", style: "abyssal", price: 4600 },
+        { name: "Plasma Core", style: "plasma_core", price: 5000 },
+      ];
+
+      animatedThemesData.forEach((at, idx) => {
+        themesDatabase.push({
+          id: `theme_anim_${idx+1}`,
+          name: at.name,
+          floor: "#020617", // Default dynamic canvas overrides
+          wall: "#1e1b4b",
+          light: "rgba(147, 51, 234, 0.4)",
+          style: at.style,
+          price: at.price,
+          badge: "Animated"
+        });
+      });
+
+      // -------------------------------------------------------------
+      // PROFILE & SECURITY IDENTITY SESSION ENGINE
+      // -------------------------------------------------------------
+      let activeOperator = "Guest";
+      const LOCAL_KEY_SAVED_PROFILES = "shadowthief_agent_profiles_v2";
+
+      let currentLevel = 1; // Global state accessible across engine
+      let currentDiamonds = 0;
+      let unlockedSkins = ["skin_default"];
+      let unlockedThemes = ["theme_default"];
+      let equippedSkinId = "skin_default";
+      let equippedThemeId = "theme_default";
+
+      function getSavedProfiles() {
+        const data = localStorage.getItem(LOCAL_KEY_SAVED_PROFILES);
+        return data ? JSON.parse(data) : {};
+      }
+
+      function saveProfiles(profiles) {
+        localStorage.setItem(LOCAL_KEY_SAVED_PROFILES, JSON.stringify(profiles));
+      }
+
+      function loadProfileSession(profileName) {
+        activeOperator = profileName;
+        const savedProfiles = getSavedProfiles();
+
+        if (profileName === "Guest") {
+          currentDiamonds = parseInt(localStorage.getItem(LOCAL_KEY_DIAMONDS)) || 0;
+          unlockedSkins = JSON.parse(localStorage.getItem(LOCAL_KEY_UNLOCKED_SKINS)) || ["skin_default"];
+          unlockedThemes = JSON.parse(localStorage.getItem(LOCAL_KEY_UNLOCKED_THEMES)) || ["theme_default"];
+          equippedSkinId = localStorage.getItem(LOCAL_KEY_EQUIPPED_SKIN) || "skin_default";
+          equippedThemeId = localStorage.getItem(LOCAL_KEY_EQUIPPED_THEME) || "theme_default";
+          currentLevel = parseInt(localStorage.getItem("shadowthief_guest_level")) || 1;
+        } else {
+          const prof = savedProfiles[profileName.toLowerCase()] || {};
+          currentDiamonds = typeof prof.diamonds !== 'undefined' ? prof.diamonds : 0;
+          unlockedSkins = prof.unlockedSkins || ["skin_default"];
+          unlockedThemes = prof.unlockedThemes || ["theme_default"];
+          equippedSkinId = prof.equippedSkinId || "skin_default";
+          equippedThemeId = prof.equippedThemeId || "theme_default";
+          currentLevel = prof.currentLevel || 1;
+        }
+
+        // Validate items are available in registry
+        if (!unlockedSkins.includes(equippedSkinId)) equippedSkinId = "skin_default";
+        if (!unlockedThemes.includes(equippedThemeId)) equippedThemeId = "theme_default";
+
+        // Update Nav header profile tag
+        const activeNameEl = document.getElementById('active-username');
+        if (activeNameEl) {
+          activeNameEl.innerText = profileName;
+          activeNameEl.style.color = profileName === "Guest" ? "#10b981" : "#06b6d4";
+        }
+
+        const logoutBtn = document.getElementById('btn-logout');
+        if (logoutBtn) {
+          logoutBtn.style.display = profileName === "Guest" ? "none" : "inline-block";
+        }
+
+        updateGlobalStatsUI();
+      }
+
+      function updateGlobalStatsUI() {
+        const dCount = document.getElementById('global-diamond-count');
+        if (dCount) dCount.innerText = currentDiamonds.toLocaleString();
+
+        const bValue = document.getElementById('bankroll-value');
+        if (bValue) {
+          // Dynamic Cash balance based on baseline + secured gems
+          const dollarsValue = 124500 + (currentDiamonds * 125);
+          bValue.innerText = '$' + dollarsValue.toLocaleString();
+        }
+
+        if (activeOperator === "Guest") {
+          localStorage.setItem(LOCAL_KEY_DIAMONDS, currentDiamonds.toString());
+          localStorage.setItem(LOCAL_KEY_UNLOCKED_SKINS, JSON.stringify(unlockedSkins));
+          localStorage.setItem(LOCAL_KEY_UNLOCKED_THEMES, JSON.stringify(unlockedThemes));
+          localStorage.setItem(LOCAL_KEY_EQUIPPED_SKIN, equippedSkinId);
+          localStorage.setItem(LOCAL_KEY_EQUIPPED_THEME, equippedThemeId);
+          localStorage.setItem("shadowthief_guest_level", currentLevel.toString());
+        } else {
+          // Save in the core profile DB
+          const savedProfiles = getSavedProfiles();
+          const cleanKey = activeOperator.toLowerCase();
+          if (savedProfiles[cleanKey]) {
+            savedProfiles[cleanKey].diamonds = currentDiamonds;
+            savedProfiles[cleanKey].unlockedSkins = unlockedSkins;
+            savedProfiles[savedProfiles[cleanKey] ? cleanKey : ""] = savedProfiles[cleanKey]; // safeguard reference
+            savedProfiles[cleanKey].unlockedThemes = unlockedThemes;
+            savedProfiles[cleanKey].equippedSkinId = equippedSkinId;
+            savedProfiles[cleanKey].equippedThemeId = equippedThemeId;
+            savedProfiles[cleanKey].currentLevel = currentLevel;
+            saveProfiles(savedProfiles);
+          }
+        }
+      }
+
+      // Initialize defaults on load (Will be prompted to log in)
+      loadProfileSession("Guest");
+
+      function getEquippedSkin() {
+        return skinsDatabase.find(s => s.id === equippedSkinId) || skinsDatabase[0];
+      }
+
+      function getEquippedTheme() {
+        return themesDatabase.find(t => t.id === equippedThemeId) || themesDatabase[0];
+      }
+
+      // -------------------------------------------------------------
+      // AUTHENTICATION INTERRUPT CONTROL
+      // -------------------------------------------------------------
+      const authDecryptBtn = document.getElementById('btn-auth-decrypt');
+      const authGuestBtn = document.getElementById('btn-auth-guest');
+      const logoutBtn = document.getElementById('btn-logout');
+      const usernameInput = document.getElementById('login-username');
+      const passwordInput = document.getElementById('login-password');
+      const alertBox = document.getElementById('login-alert-box');
+      const successBox = document.getElementById('login-success-box');
+
+      function showLoginMessage(type, msg) {
+        if (type === 'error') {
+          successBox.style.display = 'none';
+          alertBox.innerText = msg;
+          alertBox.style.display = 'block';
+        } else {
+          alertBox.style.display = 'none';
+          successBox.innerText = msg;
+          successBox.style.display = 'block';
+        }
+      }
+
+      authDecryptBtn.addEventListener('click', () => {
+        const username = usernameInput.value.trim();
+        const password = passwordInput.value.trim();
+
+        if (!username || !password) {
+          showLoginMessage('error', '⚠️ AGENT ERROR: Please specify both Codename and Encryption Key.');
+          playSynthSound('alarm-warning');
+          return;
+        }
+
+        if (username.toLowerCase() === 'guest') {
+          showLoginMessage('error', '⚠️ ACCESS BLOCKED: "Guest" is a reserved bypass signature. Choose another codename.');
+          playSynthSound('alarm-warning');
+          return;
+        }
+
+        const cleanedUser = username.toLowerCase();
+        const profiles = getSavedProfiles();
+
+        if (profiles[cleanedUser]) {
+          // Profile exists, verify password
+          if (profiles[cleanedUser].password === password) {
+            showLoginMessage('success', `✔ AUTHENTICATING AGENT: ${username.toUpperCase()}...`);
+            playSynthSound('win');
+            
+            setTimeout(() => {
+              // Hide states, reset inputs
+              alertBox.style.display = 'none';
+              successBox.style.display = 'none';
+              usernameInput.value = "";
+              passwordInput.value = "";
+              
+              loadProfileSession(username);
+              showScreen('screen-home');
+            }, 800);
+          } else {
+            showLoginMessage('error', '⚠️ DECRYPTION FAILURE: Incorrect Encryption Key for this Agent.');
+            playSynthSound('alarm-warning');
+          }
+        } else {
+          // Profile does not exist, auto-register the new profile
+          profiles[cleanedUser] = {
+            username: username,
+            password: password,
+            diamonds: 0,
+            unlockedSkins: ["skin_default"],
+            unlockedThemes: ["theme_default"],
+            equippedSkinId: "skin_default",
+            equippedThemeId: "theme_default"
+          };
+          saveProfiles(profiles);
+
+          showLoginMessage('success', `✔ REGISTERED NEW AGENT: ${username.toUpperCase()}`);
+          playSynthSound('win');
+
+          setTimeout(() => {
+            alertBox.style.display = 'none';
+            successBox.style.display = 'none';
+            usernameInput.value = "";
+            passwordInput.value = "";
+
+            loadProfileSession(username);
+            showScreen('screen-home');
+          }, 1000);
+        }
+      });
+
+      authGuestBtn.addEventListener('click', () => {
+        showLoginMessage('success', `✔ INITIATING OFFLINE GUEST BYPASS...`);
+        playSynthSound('click');
+        
+        setTimeout(() => {
+          alertBox.style.display = 'none';
+          successBox.style.display = 'none';
+          usernameInput.value = "";
+          passwordInput.value = "";
+
+          loadProfileSession("Guest");
+          showScreen('screen-home');
+        }, 300);
+      });
+
+      // Log out
+      logoutBtn.addEventListener('click', () => {
+        updateGlobalStatsUI();
+        activeOperator = "Guest";
+        
+        const activeNameEl = document.getElementById('active-username');
+        if (activeNameEl) {
+          activeNameEl.innerText = "GUEST";
+          activeNameEl.style.color = "#10b981";
+        }
+        logoutBtn.style.display = "none";
+        
+        playSynthSound('click');
+        showScreen('screen-login');
+      });
+
+      // -------------------------------------------------------------
+      // CORE NAVIGATION AND VIEWS CONTROLLER
+      // -------------------------------------------------------------
+      function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(scr => {
+          scr.classList.remove('active');
+        });
+        const currentScreen = document.getElementById(screenId);
+        currentScreen.classList.add('active');
+        playSynthSound('click');
+        
+        // Terminate any running loops if exiting gameplay screen
+        if (screenId !== 'screen-game') {
+          stopInfiltrationGame();
+        }
+      }
+
+      document.getElementById('btn-start-game').addEventListener('click', () => {
+        showScreen('screen-game');
+        // Start game at the player's saved/persisted level progress instead of resetting to 1
+        startInfiltrationGame(currentLevel);
+      });
+
+      document.getElementById('btn-open-store').addEventListener('click', () => {
+        renderStoreUI();
+        showScreen('screen-store');
+      });
+
+      document.getElementById('btn-close-store').addEventListener('click', () => {
+        showScreen('screen-home');
+      });
+
+      // -------------------------------------------------------------
+      // COSMETIC STORE RENDERING & PURCHASE HANDLERS
+      // -------------------------------------------------------------
+      const tabSkins = document.getElementById('tab-btn-skins');
+      const tabThemes = document.getElementById('tab-btn-themes');
+      const gridSkins = document.getElementById('store-grid-skins');
+      const gridThemes = document.getElementById('store-grid-themes');
+
+      tabSkins.addEventListener('click', () => {
+        tabSkins.classList.add('active');
+        tabThemes.classList.remove('active');
+        gridSkins.classList.add('active');
+        gridThemes.classList.remove('active');
+        playSynthSound('click');
+      });
+
+      tabThemes.addEventListener('click', () => {
+        tabThemes.classList.add('active');
+        tabSkins.classList.remove('active');
+        gridThemes.classList.add('active');
+        gridSkins.classList.remove('active');
+        playSynthSound('click');
+      });
+
+      function renderStoreUI() {
+        gridSkins.innerHTML = "";
+        gridThemes.innerHTML = "";
+
+        // Render Skins
+        skinsDatabase.forEach(skin => {
+          const isUnlocked = unlockedSkins.includes(skin.id);
+          const isEquipped = skin.id === equippedSkinId;
+
+          const card = document.createElement('div');
+          card.className = `store-card ${isEquipped ? 'equipped' : ''}`;
+          card.id = `card-${skin.id}`;
+
+          // Live dynamic colored box for previews
+          let previewStyleString = "";
+          let wrapperClassExtension = "";
+          if (skin.style === "rainbow") {
+            wrapperClassExtension = "anim";
+          }
+
+          card.innerHTML = `
+            <div class="skin-preview-wrapper">
+              <div class="skin-dot" id="prev-dot-${skin.id}" style="background-color: ${skin.color}; box-shadow: 0 0 10px ${skin.color};"></div>
+            </div>
+            <div class="store-card-info">
+              <div class="item-name">${skin.name}</div>
+              <div class="item-badge ${skin.badge === 'Animated' ? 'animated' : ''}">${skin.badge}</div>
+            </div>
+            <div class="store-action">
+              ${isEquipped 
+                ? `<button class="btn btn-warning" disabled style="opacity:0.9;">Equipped ✔</button>` 
+                : isUnlocked 
+                  ? `<button class="btn btn-primary" onclick="equipItem('skin', '${skin.id}')">Equip Outfit</button>` 
+                  : `<button class="btn" style="color: #fbbf24; border-color: #d97706; background-color: rgba(217,119,6,0.1);" onclick="purchaseItem('skin', '${skin.id}', ${skin.price})">💰 ${skin.price} 💎</button>`
+              }
+            </div>
+          `;
+          gridSkins.appendChild(card);
+
+          // Animate skin previews dynamically inside the store grid
+          let progress = 0;
+          function runLocalAnim() {
+            const previewDot = document.getElementById(`prev-dot-${skin.id}`);
+            if (!previewDot) return;
+            progress += 0.05;
+
+            if (skin.style === "rainbow") {
+              const hue = (progress * 50) % 360;
+              previewDot.style.backgroundColor = `hsl(${hue}, 90%, 55%)`;
+              previewDot.style.boxShadow = `0 0 12px hsl(${hue}, 90%, 55%)`;
+            } else if (skin.style === "pulse") {
+              const scl = 1 + Math.sin(progress * 2) * 0.2;
+              previewDot.style.transform = `scale(${scl})`;
+            } else if (skin.style === "neongold") {
+              const op = 0.5 + Math.sin(progress * 4) * 0.4;
+              previewDot.style.backgroundColor = "#fbbf24";
+              previewDot.style.boxShadow = `0 0 18px rgba(251, 191, 36, ${op})`;
+            } else if (skin.style === "cyber") {
+              previewDot.style.backgroundColor = (Math.floor(progress) % 2 === 0) ? "#ef4444" : "#2563eb";
+              previewDot.style.boxShadow = `0 0 15px ${previewDot.style.backgroundColor}`;
+            }
+
+            requestAnimationFrame(runLocalAnim);
+          }
+          if (skin.badge === "Animated") {
+            requestAnimationFrame(runLocalAnim);
+          }
+        });
+
+        // Render Map Themes
+        themesDatabase.forEach(theme => {
+          const isUnlocked = unlockedThemes.includes(theme.id);
+          const isEquipped = theme.id === equippedThemeId;
+
+          const card = document.createElement('div');
+          card.className = `store-card ${isEquipped ? 'equipped' : ''}`;
+          card.id = `card-${theme.id}`;
+
+          // Live theme colors block preview
+          let pNodeFloor = theme.floor;
+          let pNodeWall = theme.wall;
+          let pNodeLight = theme.light;
+
+          card.innerHTML = `
+            <div class="theme-preview-box" id="prev-theme-${theme.id}" style="background-color: ${pNodeFloor};">
+              <div style="position: absolute; left: 0; width: 25%; height: 100%; background-color: ${pNodeWall}; border-right: 1.5px solid ${pNodeLight};"></div>
+              <div style="position: absolute; right: 8px; top: 8px; width: 14px; height: 14px; border-radius:50%; background-color: ${pNodeLight}; filter: blur(2px);"></div>
+            </div>
+            <div class="store-card-info">
+              <div class="item-name">${theme.name}</div>
+              <div class="item-badge ${theme.badge === 'Animated' ? 'animated' : ''}">${theme.badge}</div>
+            </div>
+            <div class="store-action">
+              ${isEquipped 
+                ? `<button class="btn btn-warning" disabled style="opacity:0.9;">Equipped ✔</button>` 
+                : isUnlocked 
+                  ? `<button class="btn btn-primary" onclick="equipItem('theme', '${theme.id}')">Apply Theme</button>` 
+                  : `<button class="btn" style="color: #fbbf24; border-color: #d97706; background-color: rgba(217,119,6,0.1);" onclick="purchaseItem('theme', '${theme.id}', ${theme.price})">💰 ${theme.price} 💎</button>`
+              }
+            </div>
+          `;
+          gridThemes.appendChild(card);
+
+          // Animated Map Theme Previews
+          let tProgress = 0;
+          function runThemeLocalAnim() {
+            const previewBox = document.getElementById(`prev-theme-${theme.id}`);
+            if (!previewBox) return;
+            tProgress += 0.04;
+
+            if (theme.style === "disco") {
+              const h = (tProgress * 40) % 360;
+              previewBox.style.backgroundColor = `hsl(${h}, 50%, 15%)`;
+            } else if (theme.style === "magma") {
+              const glow = 10 + Math.sin(tProgress * 3) * 6;
+              previewBox.style.boxShadow = `inset 0 0 ${glow}px rgb(234, 88, 12)`;
+              previewBox.style.backgroundColor = "#180802";
+            } else if (theme.style === "laser") {
+              // Pulse background tint
+              const tint = Math.abs(Math.sin(tProgress)) * 0.15;
+              previewBox.style.backgroundColor = `rgba(185, 28, 28, ${tint})`;
+            } else if (theme.style === "electro_pulse") {
+              const flash = 0.2 + Math.abs(Math.sin(tProgress * 2)) * 0.4;
+              previewBox.style.border = `1.5px solid rgba(56, 189, 248, ${flash})`;
+            }
+
+            requestAnimationFrame(runThemeLocalAnim);
+          }
+          if (theme.badge === "Animated") {
+            requestAnimationFrame(runThemeLocalAnim);
+          }
+        });
+      }
+
+      window.equipItem = function(category, id) {
+        if (category === 'skin') {
+          equippedSkinId = id;
+        } else {
+          equippedThemeId = id;
+        }
+        updateGlobalStatsUI();
+        renderStoreUI();
+        playSynthSound('win');
+      };
+
+      window.purchaseItem = function(category, id, price) {
+        if (currentDiamonds >= price) {
+          currentDiamonds -= price;
+          if (category === 'skin') {
+            unlockedSkins.push(id);
+            equippedSkinId = id;
+          } else {
+            unlockedThemes.push(id);
+            equippedThemeId = id;
+          }
+          updateGlobalStatsUI();
+          renderStoreUI();
+          playSynthSound('win');
+        } else {
+          alert(`Infiltration Required! You need ${price - currentDiamonds} more Diamonds to unlock this item. Double check high-tier vaults!`);
+          playSynthSound('gameover');
+        }
+      };
+
+      // -------------------------------------------------------------
+      // CORE STEALTH GAMEPLAY ENGINE (CANVAS BASED)
+      // -------------------------------------------------------------
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      // Adjust to standard gaming aspect ratio
+      canvas.width = 960;
+      canvas.height = 560;
+
+      // Global gameplay states
+      let gameActive = false;
+      let gameAnimationFrameId = null;
+      // currentLevel is declared and managed above by Profile engine
+      let diamondsRemaining = 0;
+      let collectedThisLevel = 0;
+      let totalLevelDiamonds = 0;
+      let detectionMeter = 0; // 0 to 100 max
+      let currentAlarmProgress = 0; // Trigger alarm if 100
+
+      // Player and Guards objects
+      const player = {
+        x: 100,
+        y: 100,
+        radius: 15,
+        targetAngle: 0,
+        currentAngle: 0,
+        speed: 3.5,
+        particles: []
+      };
+
+      let guards = [];
+      let diamonds = [];
+      let walls = [];
+      let sparkles = [];
+      let securityLasers = []; // Animated laser barriers
+
+      // Keep track of keys
+      const keys = {};
+
+      window.addEventListener('keydown', e => {
+        const key = e.key.toLowerCase();
+        keys[key] = true;
+        
+        // Prevent default scrolling keys during game
+        if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(e.key) && gameActive) {
+          e.preventDefault();
+        }
+      });
+
+      window.addEventListener('keyup', e => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      // Mouse orientation
+      let mouseX = 0;
+      let mouseY = 0;
+
+      document.getElementById('game-area').addEventListener('mousemove', e => {
+        const rect = canvas.getBoundingClientRect();
+        mouseX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        mouseY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      });
+
+      // -------------------------------------------------------------
+      // VIRTUAL JOYSTICK CONTROLS (HIGH DENSITY HUD)
+      // -------------------------------------------------------------
+      let joystickActive = false;
+      let joystickDx = 0;
+      let joystickDy = 0;
+
+      const joystickContainer = document.getElementById('virtual-joystick');
+      const joystickHandle = document.getElementById('joystick-handle');
+
+      let joystickStartX = 0;
+      let joystickStartY = 0;
+      const joystickMaxDrag = 35; // Constrained drag boundary in pixels
+
+      function handleJoystickStart(clientX, clientY) {
+        joystickActive = true;
+        
+        // Calculate the center coordinates of the joystick container
+        const rect = joystickContainer.getBoundingClientRect();
+        joystickStartX = rect.left + rect.width / 2;
+        joystickStartY = rect.top + rect.height / 2;
+        
+        handleJoystickMove(clientX, clientY);
+      }
+
+      function handleJoystickMove(clientX, clientY) {
+        if (!joystickActive) return;
+
+        let dragX = clientX - joystickStartX;
+        let dragY = clientY - joystickStartY;
+
+        let distance = Math.hypot(dragX, dragY);
+
+        if (distance > joystickMaxDrag) {
+          dragX = (dragX / distance) * joystickMaxDrag;
+          dragY = (dragY / distance) * joystickMaxDrag;
+          distance = joystickMaxDrag;
+        }
+
+        // Apply Translate to move the knob
+        joystickHandle.style.transform = `translate(${dragX}px, ${dragY}px)`;
+
+        // Normalize values to -1 ... +1 range
+        joystickDx = dragX / joystickMaxDrag;
+        joystickDy = dragY / joystickMaxDrag;
+      }
+
+      function handleJoystickEnd() {
+        joystickActive = false;
+        joystickDx = 0;
+        joystickDy = 0;
+        joystickHandle.style.transform = `translate(0px, 0px)`;
+      }
+
+      // Touch Events
+      joystickContainer.addEventListener('touchstart', e => {
+        if (e.touches.length > 0) {
+          handleJoystickStart(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchmove', e => {
+        if (joystickActive && e.touches.length > 0) {
+          handleJoystickMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchend', () => {
+        handleJoystickEnd();
+      });
+
+      // Mouse Emulation on Desktop (for testing/responsive frames)
+      joystickContainer.addEventListener('mousedown', e => {
+        handleJoystickStart(e.clientX, e.clientY);
+        e.preventDefault();
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (joystickActive) {
+          handleJoystickMove(e.clientX, e.clientY);
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        handleJoystickEnd();
+      });
+
+      // -------------------------------------------------------------
+      // PROCEDURAL LEVEL GENERATOR & ALGORITHMS
+      // -------------------------------------------------------------
+      function generateLevel(levelNum) {
+        // Deterministic procedural-like randomness
+        walls = [];
+        diamonds = [];
+        guards = [];
+        sparkles = [];
+        securityLasers = [];
+        detectionMeter = 0;
+        collectedThisLevel = 0;
+
+        // Base level architecture borders
+        const borderThickness = 20;
+        walls.push({ x: 0, y: 0, width: canvas.width, height: borderThickness }); // Top
+        walls.push({ x: 0, y: canvas.height - borderThickness, width: canvas.width, height: borderThickness }); // Bottom
+        walls.push({ x: 0, y: 0, width: borderThickness, height: canvas.height }); // Left
+        walls.push({ x: canvas.width - borderThickness, y: 0, width: borderThickness, height: canvas.height }); // Right
+
+        // Place a series of procedural vault cabinets and interior rooms depending on Level
+        // Room pillars patterns
+        const gridX = 4;
+        const gridY = 3;
+        const colWidth = (canvas.width - 100) / gridX;
+        const rowHeight = (canvas.height - 100) / gridY;
+
+        for (let ix = 1; ix < gridX; ix++) {
+          for (let iy = 1; iy < gridY; iy++) {
+            // Randomly position solid pillars
+            const pX = ix * colWidth + (Math.sin(ix * 4.5 + iy) * 20);
+            const pY = iy * rowHeight + (Math.cos(iy * 3.2 - ix) * 20);
+
+            const isDoorway = (ix + iy + levelNum) % 3 === 0;
+
+            if (!isDoorway) {
+              const pillW = 40 + Math.abs(Math.sin(ix * 1.5)) * 60;
+              const pillH = 40 + Math.abs(Math.cos(iy * 1.5)) * 60;
+              walls.push({
+                x: pX - pillW/2,
+                y: pY - pillH/2,
+                width: pillW,
+                height: pillH
+              });
+            }
+          }
+        }
+
+        // Add optional extra decorative wall separators
+        const extraWallsCount = Math.min(3 + levelNum, 6);
+        for (let k = 0; k < extraWallsCount; k++) {
+          const orientation = (k % 2 === 0);
+          const wX = 150 + (k * 130) % (canvas.width - 300);
+          const wY = 120 + (k * 100) % (canvas.height - 240);
+          if (orientation) {
+            walls.push({ x: wX, y: wY, width: 25, height: 120 });
+          } else {
+            walls.push({ x: wX, y: wY, width: 120, height: 25 });
+          }
+        }
+
+        // Ensure player starting zone is completely free of walls
+        player.x = 60;
+        player.y = 80;
+        walls = walls.filter(w => {
+          // Clear player start region bounding box
+          const distToPlayer = Math.hypot((w.x + w.width/2) - player.x, (w.y + w.height/2) - player.y);
+          return distToPlayer > 100;
+        });
+
+        // Place ESCAPE Elevators at safe opposite corner
+        const escapeZone = {
+          x: canvas.width - 110,
+          y: canvas.height - 110,
+          width: 80,
+          height: 80
+        };
+        // Clean walls near escape zone
+        walls = walls.filter(w => {
+          const distToEscape = Math.hypot((w.x + w.width/2) - (escapeZone.x + escapeZone.width/2), (w.y + w.height/2) - (escapeZone.y + escapeZone.height/2));
+          return distToEscape > 110;
+        });
+
+        // Procedural placement of guards
+        const numGuards = Math.min(2 + Math.floor(levelNum * 0.8), 8);
+        for (let g = 0; g < numGuards; g++) {
+          // Start point
+          const gX = 200 + (g * 110) % (canvas.width - 350);
+          const gY = 150 + (g * 90) % (canvas.height - 250);
+
+          // Build a smooth loop of 3 patrol points around the starting coordinate
+          const rx = 80 + Math.random() * 80;
+          const ry = 80 + Math.random() * 80;
+          const points = [
+            { x: gX, y: gY },
+            { x: gX + rx, y: gY },
+            { x: gX + rx, y: gY + ry },
+            { x: gX, y: gY + ry }
+          ];
+
+          guards.push({
+            x: gX,
+            y: gY,
+            patrolNodes: points,
+            currentNodeIdx: 0,
+            angle: 0,
+            searchCooldown: 0,
+            speed: 1.2 + g * 0.15 + (levelNum * 0.08),
+            alertTimer: 0, // Visual feedback ticker
+            coneAngle: Math.PI / 4 + 0.1, // Line of Sight width
+            coneRange: 160 + levelNum * 5 // Range of flashlight
+          });
+        }
+
+        // Place diamonds on floor
+        totalLevelDiamonds = 5 + levelNum;
+        diamondsRemaining = totalLevelDiamonds;
+        
+        while (diamonds.length < totalLevelDiamonds) {
+          const dX = 100 + Math.random() * (canvas.width - 200);
+          const dY = 100 + Math.random() * (canvas.height - 200);
+
+          // Verify inside logical walkable area
+          let tooCloseToWalls = false;
+          for (let wall of walls) {
+            // Box collision padding check
+            if (dX > wall.x - 15 && dX < wall.x + wall.width + 15 &&
+                dY > wall.y - 15 && dY < wall.y + wall.height + 15) {
+              tooCloseToWalls = true;
+              break;
+            }
+          }
+
+          // Dist to player
+          if (Math.hypot(dX - player.x, dY - player.y) < 100) tooCloseToWalls = true;
+
+          if (!tooCloseToWalls) {
+            diamonds.push({ x: dX, y: dY, collected: false, pulseOffset: Math.random() * Math.PI });
+          }
+        }
+
+        // Add ambient moving Laser security bounds if Level > 2
+        if (levelNum >= 2) {
+          const laserCount = Math.min(levelNum - 1, 3);
+          for (let l = 0; l < laserCount; l++) {
+            securityLasers.push({
+              y: 120 + l * 120,
+              minX: 100,
+              maxX: canvas.width - 150,
+              laserDir: 1,
+              laserX: 120,
+              laserSpeed: 2 + l * 0.5
+            });
+          }
+        }
+      }
+
+      // -------------------------------------------------------------
+      // INPUT UPDATE, DETECT COLLISION, PHYSICS RESOLUTIONS
+      // -------------------------------------------------------------
+      function processPlayerInput() {
+        let dx = 0;
+        let dy = 0;
+
+        if (keys['w'] || keys['arrowup']) dy = -1;
+        if (keys['s'] || keys['arrowdown']) dy = 1;
+        if (keys['a'] || keys['arrowleft']) dx = -1;
+        if (keys['d'] || keys['arrowright']) dx = 1;
+
+        // Apply virtual joystick values if there is any active displacement
+        const isVirtualPressed = (Math.abs(joystickDx) > 0.05 || Math.abs(joystickDy) > 0.05);
+        if (isVirtualPressed) {
+          dx = joystickDx;
+          dy = joystickDy;
+        }
+
+        // Normalize movement to prevent fast diagonal moving speeds (Glitch-Free architecture)
+        if (dx !== 0 || dy !== 0) {
+          const length = Math.sqrt(dx*dx + dy*dy);
+          // Allow analog walk/run scaling for touch controllers
+          const analogIntensity = isVirtualPressed ? Math.min(length, 1.0) : 1.0;
+          
+          const moveX = (dx / length) * player.speed * analogIntensity;
+          const moveY = (dy / length) * player.speed * analogIntensity;
+
+          // Attempt movement with simple horizontal/vertical AXIS isolation to slip nicely past boundaries
+          player.x += moveX;
+          resolveAllWallCollisions('x');
+
+          player.y += moveY;
+          resolveAllWallCollisions('y');
+
+          // Rotates player body facing angle smoothly on direction
+          player.targetAngle = Math.atan2(moveY, moveX);
+        } else {
+          // Point player smoothly on mouse pointer when standing still (aim behavior)
+          if (!isVirtualPressed) {
+            player.targetAngle = Math.atan2(mouseY - player.y, mouseX - player.x);
+          }
+        }
+
+        // Interpolate angle smoothly for pristine visuals
+        let diff = player.targetAngle - player.currentAngle;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        player.currentAngle += diff * 0.25;
+      }
+
+      function resolveAllWallCollisions(axis) {
+        for (let wall of walls) {
+          // Intersection calculations between circle (player) and rectangle (wall)
+          const closestX = Math.max(wall.x, Math.min(player.x, wall.x + wall.width));
+          const closestY = Math.max(wall.y, Math.min(player.y, wall.y + wall.height));
+
+          const distX = player.x - closestX;
+          const distY = player.y - closestY;
+          const distDistance = Math.sqrt(distX * distX + distY * distY);
+
+          if (distDistance < player.radius) {
+            // Overlapping! Push back immediately
+            if (distDistance === 0) continue;
+            const pushBackDistance = player.radius - distDistance;
+            if (axis === 'x') {
+              player.x += (distX / distDistance) * pushBackDistance;
+            } else {
+              player.y += (distY / distDistance) * pushBackDistance;
+            }
+          }
+        }
+      }
+
+      // Main Guard AI patrol route calculations
+      function updateGuardPositions() {
+        guards.forEach(g => {
+          if (g.patrolNodes.length === 0) return;
+
+          const target = g.patrolNodes[g.currentNodeIdx];
+          const distToTarget = Math.hypot(target.x - g.x, target.y - g.y);
+
+          if (distToTarget < 6) {
+            // Target locked. Shift to next node coordinates (Fluid continuous ring routing)
+            g.currentNodeIdx = (g.currentNodeIdx + 1) % g.patrolNodes.length;
+          } else {
+            // Slide smoothly towards target
+            const headingX = (target.x - g.x) / distToTarget;
+            const headingY = (target.y - g.y) / distToTarget;
+
+            g.x += headingX * g.speed;
+            g.y += headingY * g.speed;
+
+            // Interpolate view angle facing movement route
+            const targetAngle = Math.atan2(headingY, headingX);
+            let diff = targetAngle - g.angle;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            g.angle += diff * 0.15;
+          }
+        });
+      }
+
+      // Check if coordinate is caught within guard flashlight cone
+      function isPlayerInGuardVision(guard) {
+        const dx = player.x - guard.x;
+        const dy = player.y - guard.y;
+        const distance = Math.hypot(dx, dy);
+
+        // Flashlight range check
+        if (distance > guard.coneRange) return false;
+
+        // Angle check
+        let angleToPlayer = Math.atan2(dy, dx);
+        let angleDiff = angleToPlayer - guard.angle;
+
+        // Clean bounds normalization
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+
+        if (Math.abs(angleDiff) < guard.coneAngle) {
+          // Line of Sight block check (extremely neat: raycast to see if wall interrupts flashlight!)
+          return isLineOfSightBlocked(guard.x, guard.y, player.x, player.y);
+        }
+        return false;
+      }
+
+      function isLineOfSightBlocked(x1, y1, x2, y2) {
+        // Simple bounding box checks on walls along the vector
+        for (let wall of walls) {
+          if (lineIntersectsRect(x1, y1, x2, y2, wall)) {
+            return false; // Flashlight beam is BLOCKED! Player is safe.
+          }
+        }
+        return true; // Unobstructed beam! Player is targeted.
+      }
+
+      function lineIntersectsRect(x1, y1, x2, y2, rect) {
+        // Helper to check intersect for wall bounding rectangles
+        const rx = rect.x;
+        const ry = rect.y;
+        const rw = rect.width;
+        const rh = rect.height;
+
+        // Simple edge validation segment checks
+        return (
+          lineIntersectsLine(x1, y1, x2, y2, rx, ry, rx + rw, ry) ||
+          lineIntersectsLine(x1, y1, x2, y2, rx + rw, ry, rx + rw, ry + rh) ||
+          lineIntersectsLine(x1, y1, x2, y2, rx + rw, ry + rh, rx, ry + rh) ||
+          lineIntersectsLine(x1, y1, x2, y2, rx, ry + rh, rx, ry)
+        );
+      }
+
+      function lineIntersectsLine(x1, y1, x2, y2, x3, y3, x4, y4) {
+        const det = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3);
+        if (det === 0) return false; // Parallel lines
+        const ua = ((x4 - x3) * (y1 - y3) - (y4 - y3) * (x1 - x3)) / det;
+        const ub = ((x2 - x1) * (y1 - y3) - (y2 - y1) * (x1 - x3)) / det;
+        return (ua >= 0 && ua <= 1 && ub >= 0 && ub <= 1);
+      }
+
+      // Check collectibles, items, and elevators
+      function checkGameCollisions() {
+        // Diamond collection
+        diamonds.forEach(d => {
+          if (!d.collected) {
+            const dist = Math.hypot(d.x - player.x, d.y - player.y);
+            if (dist < player.radius + 12) {
+              d.collected = true;
+              diamondsRemaining--;
+              collectedThisLevel++;
+              playSynthSound('diamond');
+              document.getElementById('hud-score-val').innerText = `${collectedThisLevel}/${totalLevelDiamonds}`;
+
+              // Generate shiny splash particles
+              for (let p = 0; p < 12; p++) {
+                sparkles.push({
+                  x: d.x,
+                  y: d.y,
+                  vx: (Math.random() - 0.5) * 5,
+                  vy: (Math.random() - 0.5) * 5,
+                  color: "#60a5fa",
+                  size: 2 + Math.random() * 3,
+                  alpha: 1,
+                  decay: 0.02 + Math.random() * 0.03
+                });
+              }
+            }
+          }
+        });
+
+        // Laser alarm checks
+        const equippedTheme = getEquippedTheme();
+        securityLasers.forEach(laser => {
+          // If theme is laser or classic, can have laser trigger line
+          const laserY = laser.y;
+          // Is player overlapping laser row
+          if (player.y + player.radius > laserY - 3 && player.y - player.radius < laserY + 3) {
+            if (player.x + player.radius > laser.laserX - 25 && player.x - player.radius < laser.laserX + 25) {
+              // Trigger rapid alarm increments!
+              detectionMeter = Math.min(detectionMeter + 5, 100);
+            }
+          }
+          // Cycle lasers motion
+          laser.laserX += laser.laserSpeed * laser.laserDir;
+          if (laser.laserX >= laser.maxX || laser.laserX <= laser.minX) {
+            laser.laserDir *= -1;
+          }
+        });
+
+        // Verify ESCAPE Elevator overlap (ONLY allowed once all diamonds gathered)
+        const escapeX = canvas.width - 70;
+        const escapeY = canvas.height - 70;
+        const distToElevator = Math.hypot(player.x - escapeX, player.y - escapeY);
+
+        if (distToElevator < player.radius + 28) {
+          if (diamondsRemaining <= 0) {
+            triggerLevelClear();
+          }
+        }
+      }
+
+      // -------------------------------------------------------------
+      // CORE RENDERING FUNCTIONS (CANVAS LAYERS)
+      // -------------------------------------------------------------
+      function renderCanvasGameEngine() {
+        const activeTheme = getEquippedTheme();
+        const activeSkin = getEquippedSkin();
+
+        // 1. CHOOSE CORRESPONDING MAP BACKGROUND & ENHANCEMENTS
+        let isAnimatedTheme = activeTheme.badge === "Animated";
+        let frameTime = Date.now() * 0.0015;
+
+        // Custom animated themes colors
+        let currentThemeFloor = activeTheme.floor;
+        let currentThemeWall = activeTheme.wall;
+        let currentThemeLight = activeTheme.light;
+
+        if (activeTheme.style === "disco") {
+          currentThemeFloor = `hsl(${(frameTime * 30) % 360}, 45%, 9%)`;
+          currentThemeWall = `hsl(${(frameTime * 30 + 120) % 360}, 50%, 15%)`;
+          currentThemeLight = `hsla(${(frameTime * 30) % 360}, 80%, 65%, 0.4)`;
+        } else if (activeTheme.style === "magma") {
+          currentThemeFloor = "#0f0502";
+          currentThemeWall = "#2c0e04";
+          currentThemeLight = `rgba(234, 88, 12, ${0.45 + Math.sin(frameTime * 5) * 0.1})`;
+        } else if (activeTheme.style === "electro_pulse") {
+          currentThemeFloor = "#030a16";
+          currentThemeWall = "#081327";
+          currentThemeLight = `rgba(14, 165, 233, ${0.4 + Math.abs(Math.sin(frameTime * 4)) * 0.25})`;
+        } else if (activeTheme.style === "bubbles") {
+          currentThemeFloor = "#04150b";
+          currentThemeWall = "#083115";
+          currentThemeLight = "rgba(34, 197, 94, 0.4)";
+        } else if (activeTheme.style === "cosmic_space") {
+          currentThemeFloor = "#020208";
+          currentThemeWall = "#11101e";
+          currentThemeLight = "rgba(168, 85, 247, 0.35)";
+        } else if (activeTheme.style === "abyssal") {
+          currentThemeFloor = "#011c27";
+          currentThemeWall = "#033045";
+          currentThemeLight = `rgba(6, 182, 212, ${0.4 + Math.sin(frameTime * 3) * 0.15})`;
+        } else if (activeTheme.style === "plasma_core") {
+          currentThemeFloor = "#0c0415";
+          currentThemeWall = "#250a3b";
+          currentThemeLight = "rgba(236, 72, 153, 0.45)";
+        }
+
+        // Apply background properties to primary canvas
+        ctx.fillStyle = currentThemeFloor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Ambient moving Matrix-Rains background effects for Animated Map Skins
+        if (activeTheme.style === "matrix_grid") {
+          ctx.fillStyle = "rgba(34, 197, 94, 0.07)";
+          ctx.font = "12px monospace";
+          for (let m = 0; m < canvas.width; m += 30) {
+            let ry = (frameTime * 150 + m * 3.1) % canvas.height;
+            ctx.fillText("01101", m, ry);
+          }
+        } else if (activeTheme.style === "laser") {
+          // Pulse whole background grid subtle red alarms
+          const opacityVal = 0.05 + Math.sin(frameTime * 6) * 0.04;
+          ctx.fillStyle = `rgba(239, 68, 68, ${opacityVal})`;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        } else if (activeTheme.style === "hyperdrive") {
+          // Dynamic star lines streaking across the canvas backyards
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+          ctx.lineWidth = 1;
+          for (let s = 0; s < 12; s++) {
+            let sx = (s * 90 + frameTime * 250) % canvas.width;
+            let sy = (s * 45) % canvas.height;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + 40, sy);
+            ctx.stroke();
+          }
+        } else if (activeTheme.style === "bubbles") {
+          // Little floating green plasma drops on walls
+          ctx.fillStyle = "rgba(34, 197, 94, 0.25)";
+          for (let b = 0; b < 10; b++) {
+            let bx = (b * 120) % canvas.width;
+            let by = (canvas.height - (b * 80 + frameTime * 20) % canvas.height);
+            ctx.beginPath();
+            ctx.arc(bx, by, 3 + (b % 3) * 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (activeTheme.style === "cosmic_space") {
+          // Tiny twinkling stars
+          ctx.fillStyle = "#ffffff";
+          for (let c = 0; c < 20; c++) {
+            let cx = (c * 77 + 13) % canvas.width;
+            let cy = (c * 43 + 27) % canvas.height;
+            let cAlpha = 0.1 + Math.abs(Math.sin(frameTime * 2 + c)) * 0.8;
+            ctx.globalAlpha = cAlpha;
+            ctx.fillRect(cx, cy, 2, 2);
+          }
+          ctx.globalAlpha = 1.0;
+        }
+
+        // Draw structural walls
+        ctx.fillStyle = currentThemeWall;
+        ctx.strokeStyle = currentThemeLight;
+        ctx.lineWidth = 3;
+
+        walls.forEach(wall => {
+          ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
+          ctx.strokeRect(wall.x, wall.y, wall.width, wall.height);
+        });
+
+        // 2. DRAW UNCOLLECTED DIAMONDS
+        diamonds.forEach(d => {
+          if (!d.collected) {
+            ctx.save();
+            ctx.translate(d.x, d.y);
+            // Ambient soft bobbing pulsation animation
+            const scale = 1 + Math.sin(frameTime * 3 + d.pulseOffset) * 0.12;
+            ctx.scale(scale, scale);
+
+            // Shape Diamond path polygon
+            ctx.beginPath();
+            ctx.moveTo(0, -9);
+            ctx.lineTo(9, 0);
+            ctx.lineTo(0, 9);
+            ctx.lineTo(-9, 0);
+            ctx.closePath();
+
+            ctx.fillStyle = "#60a5fa";
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = "#3b82f6";
+            ctx.fill();
+            
+            // Clean white inner star highlights
+            ctx.beginPath();
+            ctx.moveTo(0, -5);
+            ctx.lineTo(5, 0);
+            ctx.lineTo(0, 5);
+            ctx.lineTo(-5, 0);
+            ctx.closePath();
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+
+            ctx.restore();
+          }
+        });
+
+        // 3. DRAW ELEVATOR GATE WAY (ESCAPE ZONE)
+        const escapeX = canvas.width - 70;
+        const escapeY = canvas.height - 70;
+        ctx.save();
+        ctx.translate(escapeX, escapeY);
+
+        // Rotation lock
+        const pulseOuter = 40 + Math.sin(frameTime * 4) * 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, pulseOuter, 0, Math.PI * 2);
+
+        if (diamondsRemaining <= 0) {
+          ctx.fillStyle = "rgba(16, 185, 129, 0.2)";
+          ctx.strokeStyle = "#10b981";
+          ctx.lineWidth = 4;
+          ctx.shadowBlur = 15;
+          ctx.shadowColor = "#10b981";
+        } else {
+          ctx.fillStyle = "rgba(220, 38, 38, 0.1)";
+          ctx.strokeStyle = "#4b5563";
+          ctx.lineWidth = 2;
+        }
+
+        ctx.fill();
+        ctx.stroke();
+
+        // Standard retro spiral layout representation inside elevators
+        ctx.strokeStyle = (diamondsRemaining <= 0) ? "#34d399" : "#6b7280";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Central arrow core icon pointing down (to represent vault hatch)
+        ctx.fillStyle = (diamondsRemaining <= 0) ? "#10b981" : "#9ca3af";
+        ctx.beginPath();
+        ctx.moveTo(-10, -5);
+        ctx.lineTo(10, -5);
+        ctx.lineTo(10, 2);
+        ctx.lineTo(15, 2);
+        ctx.lineTo(0, 15);
+        ctx.lineTo(-15, 2);
+        ctx.lineTo(-10, 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Quick Escape warning text overlay label
+        if (diamondsRemaining <= 0) {
+          ctx.font = "bold 10px 'Space Grotesk'";
+          ctx.fillStyle = "#34d399";
+          ctx.fillText("OPEN", -12, -18);
+        }
+
+        ctx.restore();
+
+        // 4. DRAW AMBIENT MOVING LASERS (IF LEVEL PERMITS)
+        securityLasers.forEach(laser => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.strokeStyle = "rgba(239, 68, 68, 0.75)";
+          ctx.lineWidth = 3.5;
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = "#ef4444";
+          
+          ctx.moveTo(laser.minX, laser.y);
+          ctx.lineTo(laser.maxX, laser.y);
+          ctx.stroke();
+
+          // Laser central sensor scanner dot indicator
+          ctx.beginPath();
+          ctx.arc(laser.laserX, laser.y, 6, 0, Math.PI * 2);
+          ctx.fillStyle = "#ef4444";
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(laser.laserX, laser.y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        });
+
+        // 5. DRAW ACTIVE GUARDS, FLASHLIGHT CONES & CONE DETECTIONS
+        guards.forEach(g => {
+          ctx.save();
+
+          // Construct and draw flashlight cone geometry
+          ctx.beginPath();
+          ctx.moveTo(g.x, g.y);
+
+          const leftConeLimitAngle = g.angle - g.coneAngle;
+          const rightConeLimitAngle = g.angle + g.coneAngle;
+
+          // Arc shape to flashlight limits
+          ctx.arc(g.x, g.y, g.coneRange, leftConeLimitAngle, rightConeLimitAngle);
+          ctx.closePath();
+
+          // Interpolated glowing spotlight flashlight beams
+          // Flashes alert colors if player detection rises
+          let coneColor = currentThemeLight;
+          if (g.alertTimer > 0) {
+            coneColor = `rgba(239, 68, 68, ${0.45 + Math.sin(frameTime * 10) * 0.1})`;
+          }
+
+          ctx.fillStyle = coneColor;
+          ctx.fill();
+
+          // Draw outline beam vectors
+          ctx.strokeStyle = (g.alertTimer > 0) ? "#ef4444" : "rgba(253, 224, 71, 0.3)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Draw the actual security guard robot icon representation
+          ctx.translate(g.x, g.y);
+          ctx.rotate(g.angle);
+
+          // Render Outer armored robotic helmet
+          ctx.beginPath();
+          ctx.arc(0, 0, 14, 0, Math.PI * 2);
+          ctx.fillStyle = "#1e293b";
+          ctx.shadowBlur = 0;
+          ctx.fill();
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Security Guard red visual lens/eye aiming forward
+          ctx.fillStyle = (g.alertTimer > 0) ? "#ef4444" : "#fbbf24";
+          ctx.fillRect(8, -4, 4, 8);
+
+          // Heavy security shoulders details
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(-6, -11, 4, 3);
+          ctx.fillRect(-6, 8, 4, 3);
+
+          ctx.restore();
+        });
+
+        // 6. DRAW PLAYER SPARKLES PARTICLES
+        sparkles.forEach((s, idx) => {
+          s.x += s.vx;
+          s.y += s.vy;
+          s.alpha -= s.decay;
+          ctx.save();
+          ctx.globalAlpha = s.alpha;
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Clear dead particles
+          if (s.alpha <= 0) sparkles.splice(idx, 1);
+        });
+
+        // 7. DRAW IMMERSIVE CUSTOM PLAYER BODY LAYER
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.rotate(player.currentAngle);
+
+        // Customize dynamic visuals for ANIMATED Outfits inside the stealth engine
+        let renderColor = activeSkin.color;
+        let shadowGlowStyleColor = activeSkin.color;
+        let pShadowBlurVal = 0;
+
+        if (activeSkin.style === "rainbow") {
+          const skinHueIndex = (frameTime * 120) % 360;
+          renderColor = `hsl(${skinHueIndex}, 95%, 55%)`;
+          shadowGlowStyleColor = renderColor;
+          pShadowBlurVal = 12;
+        } else if (activeSkin.style === "pulse") {
+          const growPulseMult = 1 + Math.sin(frameTime * 6) * 0.16;
+          ctx.scale(growPulseMult, growPulseMult);
+          pShadowBlurVal = 8;
+        } else if (activeSkin.style === "sparks") {
+          // Constantly feed small subtle sparkle dust behind thief path walks
+          if (Math.random() < 0.25) {
+            sparkles.push({
+              x: player.x,
+              y: player.y,
+              vx: (Math.random() - 0.5) * 1.5,
+              vy: (Math.random() - 0.5) * 1.5,
+              color: "#38bdf8",
+              size: 1.5 + Math.random() * 2,
+              alpha: 0.9,
+              decay: 0.04
+            });
+          }
+          pShadowBlurVal = 4;
+        } else if (activeSkin.style === "neongold") {
+          renderColor = "#f59e0b";
+          shadowGlowStyleColor = "#fbbf24";
+          pShadowBlurVal = 18;
+          ctx.strokeStyle = "#ffffff";
+        } else if (activeSkin.style === "matrix") {
+          renderColor = "#15803d";
+          shadowGlowStyleColor = "#22c55e";
+          pShadowBlurVal = 10;
+        } else if (activeSkin.style === "fire") {
+          renderColor = "#dc2626";
+          shadowGlowStyleColor = "#ea580c";
+          pShadowBlurVal = 14;
+          // Spawn flame particles
+          if (Math.random() < 0.4) {
+            sparkles.push({
+              x: player.x - Math.cos(player.currentAngle) * 12,
+              y: player.y - Math.sin(player.currentAngle) * 12,
+              vx: (Math.random() - 0.5) * 2 - Math.cos(player.currentAngle) * 2,
+              vy: (Math.random() - 0.5) * 2 - Math.sin(player.currentAngle) * 2,
+              color: "#f97316",
+              size: 3 + Math.random() * 3,
+              alpha: 1.0,
+              decay: 0.05
+            });
+          }
+        } else if (activeSkin.style === "cyber") {
+          // Quick alterations color loops
+          renderColor = (Math.floor(frameTime * 5) % 2 === 0) ? "#db2777" : "#06b6d4";
+          shadowGlowStyleColor = renderColor;
+          pShadowBlurVal = 15;
+        } else if (activeSkin.style === "void") {
+          renderColor = "#020617";
+          shadowGlowStyleColor = "#7c3aed";
+          pShadowBlurVal = 20;
+          // Void smoke trail
+          if (Math.random() < 0.3) {
+            sparkles.push({
+              x: player.x,
+              y: player.y,
+              vx: (Math.random() - 0.5) * 1,
+              vy: (Math.random() - 0.5) * 1,
+              color: "rgba(124, 58, 237, 0.45)",
+              size: 5 + Math.random() * 5,
+              alpha: 0.8,
+              decay: 0.03
+            });
+          }
+        } else if (activeSkin.style === "electric") {
+          renderColor = "#ffffff";
+          shadowGlowStyleColor = "#38bdf8";
+          pShadowBlurVal = 15;
+        } else if (activeSkin.style === "cosmic") {
+          renderColor = "#1e1b4b";
+          shadowGlowStyleColor = "#ec4899";
+          pShadowBlurVal = 22;
+        }
+
+        // Apply visual shadows glows to player if enabled
+        if (pShadowBlurVal > 0) {
+          ctx.shadowBlur = pShadowBlurVal;
+          ctx.shadowColor = shadowGlowStyleColor;
+        }
+
+        // DRAW Main circle player (Shadow Rogue silhouette)
+        ctx.beginPath();
+        ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+        ctx.fillStyle = renderColor;
+        ctx.fill();
+        ctx.shadowBlur = 0; // Reset canvas wide shadows
+
+        // Drawing detailed physical elements (stylish goggles, masks)
+        // Draw facing glasses / thief goggles
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(4, -9, 3, 5);
+        ctx.fillRect(4, 4, 3, 5);
+
+        // Standard neat wrap tie of goggle headband
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(3, -9);
+        ctx.lineTo(-12, -7);
+        ctx.moveTo(3, 9);
+        ctx.lineTo(-12, 7);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // -------------------------------------------------------------
+      // INFILTRATION LOOP TICKER
+      // -------------------------------------------------------------
+      function runningPhysicsInfiltrationStep() {
+        if (!gameActive) return;
+
+        // Player actions inputs
+        processPlayerInput();
+
+        // Updates security paths mechanics
+        updateGuardPositions();
+
+        // Collisions of collectables and map exits
+        checkGameCollisions();
+
+        // Line of Sight cones triggers validations
+        let detectedThisFrame = false;
+
+        guards.forEach(g => {
+          if (isPlayerInGuardVision(g)) {
+            g.alertTimer = Math.min(g.alertTimer + 1, 60);
+            detectedThisFrame = true;
+          } else {
+            g.alertTimer = Math.max(g.alertTimer - 1.5, 0);
+          }
+        });
+
+        // Detection overlay meter dynamics
+        const overlay = document.getElementById('detection-overlay');
+
+        if (detectedThisFrame) {
+          // Speed increase rates of alert detection levels
+          detectionMeter = Math.min(detectionMeter + 3.2, 100);
+          overlay.style.opacity = 1.0;
+          document.getElementById('detection-meter-fill').style.width = `${detectionMeter}%`;
+          
+          playSynthSound('alarm-warning');
+
+          if (detectionMeter >= 100) {
+            triggerGameOverAlert();
+          }
+        } else {
+          detectionMeter = Math.max(detectionMeter - 1.2, 0);
+          if (detectionMeter === 0) {
+            overlay.style.opacity = 0;
+          } else {
+            document.getElementById('detection-meter-fill').style.width = `${detectionMeter}%`;
+          }
+        }
+
+        // Repaint all nodes
+        renderCanvasGameEngine();
+
+        gameAnimationFrameId = requestAnimationFrame(runningPhysicsInfiltrationStep);
+      }
+
+      // Start core system
+      function startInfiltrationGame(levelNum = 1) {
+        stopInfiltrationGame();
+
+        currentLevel = levelNum;
+        updateGlobalStatsUI(); // Save the level progress in Profile/LocalStorage instantly!
+        document.getElementById('hud-level-val').innerText = currentLevel;
+        document.getElementById('hud-score-val').innerText = `0/${5 + currentLevel}`;
+
+        keys['w'] = false;
+        keys['a'] = false;
+        keys['s'] = false;
+        keys['d'] = false;
+        keys['arrowup'] = false;
+        keys['arrowdown'] = false;
+        keys['arrowleft'] = false;
+        keys['arrowright'] = false;
+
+        generateLevel(currentLevel);
+
+        gameActive = true;
+        playSynthSound('click');
+        
+        // Yield animation request frame
+        gameAnimationFrameId = requestAnimationFrame(runningPhysicsInfiltrationStep);
+      }
+
+      function stopInfiltrationGame() {
+        gameActive = false;
+        if (gameAnimationFrameId) {
+          cancelAnimationFrame(gameAnimationFrameId);
+          gameAnimationFrameId = null;
+        }
+      }
+
+      // -------------------------------------------------------------
+      // UI MODAL DECISIONS (RESETS, LOOT INCREMENT OUTCOMES)
+      // -------------------------------------------------------------
+      const overlay = document.getElementById('overlay-backdrop');
+      const popupTitle = document.getElementById('popup-title');
+      const popupDesc = document.getElementById('popup-description');
+      const popupIcon = document.getElementById('popup-icon');
+
+      const statLevelComp = document.getElementById('stat-level-completed');
+      const statLootCount = document.getElementById('stat-diamonds-looted');
+      const statTotalStash = document.getElementById('stat-total-stash');
+
+      const btnMenu = document.getElementById('overlay-btn-menu');
+      const btnNext = document.getElementById('overlay-btn-next');
+
+      function triggerLevelClear() {
+        stopInfiltrationGame();
+        playSynthSound('win');
+
+        // Accumulate secure diamonds
+        const securedDiamondsCount = collectedThisLevel;
+        currentDiamonds += securedDiamondsCount;
+        updateGlobalStatsUI();
+
+        overlay.classList.add('active');
+        popupTitle.innerText = "VAULT SECURED!";
+        popupTitle.className = "popup-title win";
+        popupIcon.innerText = "🏆";
+        popupDesc.innerText = "Flawless infiltration. You successfully collected high-security diamond fragments and evaded critical sensor flashlight grids.";
+
+        statLevelComp.innerText = `Vault Stage ${currentLevel}`;
+        statLootCount.innerText = `+${securedDiamondsCount} Diamonds 💎`;
+        statTotalStash.innerText = `${currentDiamonds} Diamonds 💎`;
+
+        btnNext.innerText = "Next Vault Level 🚪";
+        btnNext.onclick = function() {
+          overlay.classList.remove('active');
+          startInfiltrationGame(currentLevel + 1);
+        };
+      }
+
+      function triggerGameOverAlert() {
+        stopInfiltrationGame();
+        playSynthSound('gameover');
+
+        overlay.classList.add('active');
+        popupTitle.innerText = "BUUSTED!";
+        popupTitle.className = "popup-title lose";
+        popupIcon.innerText = "🚨";
+        popupDesc.innerText = "Alarms triggered! Police interceptors locked down all security vaults. Change your gears, skins, and tactics in the Store!";
+
+        // Zero increments
+        statLevelComp.innerText = `Vault Stage ${currentLevel}`;
+        statLootCount.innerText = "0 (Failed to salvage)";
+        statTotalStash.innerText = `${currentDiamonds} Diamonds 💎`;
+
+        btnNext.innerText = "Retry Infiltration ↻";
+        btnNext.onclick = function() {
+          overlay.classList.remove('active');
+          startInfiltrationGame(currentLevel);
+        };
+      }
+
+      btnMenu.addEventListener('click', () => {
+        overlay.classList.remove('active');
+        showScreen('screen-home');
+      });
+
+    </script>
+  </body>
+</html>
