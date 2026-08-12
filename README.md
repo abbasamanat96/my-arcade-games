@@ -3,6 +3,9 @@
 A collection of 30+ browser-based HTML5 games built using HTML, CSS, 
 and JavaScript. Each folder is a standalone playable game.
 
+## ▶️ Play Live
+🔗 **[Play all games on NexaPlay](https://nexaplay.online-nexaplay.workers.dev)**
+
 ## 🕹️ Games Included
 
 | Category | Games |
